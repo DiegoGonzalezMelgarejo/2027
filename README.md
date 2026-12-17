@@ -7,7 +7,7 @@ para recibir el sacramento.
 | Carpeta | Contenido |
 |---|---|
 | `backend/` | API REST en Java 21 + Spring Boot 4, PostgreSQL, seguridad con JWT |
-| `frontend/` | (pendiente) pantallas en Angular o React |
+| `frontend/` | Pantallas en React + TypeScript (Vite); ver [`frontend/README.md`](frontend/README.md) |
 
 ## Base de datos
 
@@ -72,6 +72,14 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 El perfil `dev` usa `postgres/postgres` y crea el usuario `coordinador` con clave `catequesis2027`.
 
+Luego, en otra terminal, el front-end:
+
+```bash
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+También se puede probar la API directamente:
+
 ```bash
 curl -s localhost:8080/api/auth/login -H 'Content-Type: application/json' \
      -d '{"usuario":"coordinador","clave":"catequesis2027"}'
@@ -120,6 +128,5 @@ asistencia, notas, documentos, pagos, cálculo de aptitud y cierre del periodo. 
 
 ## Pendiente
 
-- Front-end (Angular o React).
 - Exportar reportes a Excel / PDF, recibo imprimible, tablero de inicio.
 - Clonar un periodo con sus grupos, requisitos y conceptos.
