@@ -1,0 +1,68 @@
+# Catequesis 2027 · Front-end
+
+Pantallas en **React 19 + TypeScript + Vite** que consumen la API REST de `backend/`.
+Sin librerías de componentes: React Router para la navegación y CSS propio (`src/estilos.css`).
+
+## Ejecutar en local
+
+Con la API corriendo en `localhost:8080` (ver el README principal):
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 — /api se redirige a la API
+```
+
+Usuario inicial del perfil `dev`: `coordinador` / `catequesis2027`.
+Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
+
+## Pantallas y roles
+
+| Menú | Pantalla | Coordinador | Secretaría | Catequista |
+|---|---|:-:|:-:|:-:|
+| Periodo | Inicio (tablero; el catequista ve sus grupos y alertas) | ✓ | ✓ | ✓ |
+| | Inscripciones: lista, nueva inscripción, ficha con documentos, estado de cuenta y apto, cambio de grupo, retiro | ✓ | ✓ | |
+| | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
+| | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
+| | Pagos: caja por alumno, cuotas con saldo y vencimiento, abonos parciales | ✓ | ✓ | |
+| | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
+| Personas | Alumnos (buscador, ficha con historial) | ✓ | ✓ | |
+| | Familias: representantes, alumnos y **precio especial por alumno** | ✓ (asigna) | ✓ (ve) | |
+| | Catequistas, Usuarios | ✓ | | |
+| Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Grupos y asignación de catequistas, Requisitos por sacramento y periodo, Conceptos de pago en cuotas | ✓ | | |
+
+El periodo de trabajo se elige en la barra superior. Un periodo cerrado queda en solo lectura.
+El menú se arma según el rol que viene en el token; la API vuelve a validar cada permiso.
+
+## Estructura
+
+```
+src/
+  api.ts              cliente HTTP: token JWT, errores de la API como mensajes
+  auth.tsx            sesión (login, salida, vencimiento del token)
+  periodo.tsx         periodo elegido y catálogo de sacramentos
+  types.ts            tipos de las respuestas de la API
+  components/         layout, formularios y paneles compartidos (documentos, estado de cuenta, apto)
+  pages/              una pantalla por archivo
+e2e/flujo.mjs         prueba de punta a punta en el navegador
+```
+
+## Prueba de punta a punta
+
+Recorre un periodo completo como coordinador, secretaría y catequista: configuración, familia con precio especial,
+inscripciones, documentos, pagos en cuotas, notas, tres faltas con su alerta, cambio manual de apto y la vista en celular.
+Necesita la API con una base vacía:
+
+```bash
+npm run build && npx vite preview &      # sirve el front en :4173
+npm run e2e                              # capturas en e2e/capturas/
+```
+
+GitHub Actions la ejecuta en cada PR que toque `frontend/` o `backend/`.
+
+## Publicar
+
+`npm run build` deja el sitio estático en `dist/`. Lo más simple es servirlo en el **mismo dominio** que la API,
+con `/api` redirigido a Spring Boot (Nginx, Caddy o el proxy del proveedor). Si el front va en otro dominio,
+compile con `VITE_API_URL=https://api.ejemplo.org` y habilite CORS para ese dominio en la API.
+Como es una SPA, el servidor debe responder `index.html` para cualquier ruta que no sea un archivo.
