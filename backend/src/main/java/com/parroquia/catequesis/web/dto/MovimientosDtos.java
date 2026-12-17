@@ -1,0 +1,151 @@
+package com.parroquia.catequesis.web.dto;
+
+import com.parroquia.catequesis.dominio.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/** Inscripcion, asistencia, trabajos, documentos y pagos. */
+public final class MovimientosDtos {
+
+    private MovimientosDtos() {
+    }
+
+    public record InscripcionReq(@NotNull Long alumnoId, @NotNull Long periodoId, @NotNull Long sacramentoId,
+                                 Long grupoId, String observaciones) {
+    }
+
+    /** @param avisos advertencias que no bloquean, por ejemplo la edad minima */
+    public record InscripcionResp(Long id, Long alumnoId, String alumno, Long periodoId, String periodo,
+                                  Long sacramentoId, String sacramento, Long grupoId, String grupo, LocalDate fecha,
+                                  EstadoInscripcion estado, Boolean aptitudForzada, String motivoForzado,
+                                  String observaciones, List<String> avisos) {
+        public static InscripcionResp de(Inscripcion i, List<String> avisos) {
+            Grupo g = i.getGrupo();
+            return new InscripcionResp(i.getId(), i.getAlumno().getId(), nombre(i.getAlumno()),
+                    i.getPeriodo().getId(), i.getPeriodo().getNombre(), i.getSacramento().getId(),
+                    i.getSacramento().getNombre(), g == null ? null : g.getId(), g == null ? null : g.getNombre(),
+                    i.getFecha(), i.getEstado(), i.getAptitudForzada(), i.getMotivoForzado(), i.getObservaciones(),
+                    avisos);
+        }
+
+        public static InscripcionResp de(Inscripcion i) {
+            return de(i, List.of());
+        }
+    }
+
+    public static String nombre(Alumno a) {
+        return a.getApellidos() + ", " + a.getNombres();
+    }
+
+    public record CambioGrupoReq(@NotNull Long grupoId) {
+    }
+
+    public record RetiroReq(String motivo) {
+    }
+
+    public record SesionReq(@NotNull LocalDate fecha, String tema, TipoSesion tipo) {
+    }
+
+    public record SesionResp(Long id, Long grupoId, LocalDate fecha, String tema, TipoSesion tipo) {
+        public static SesionResp de(Sesion s) {
+            return new SesionResp(s.getId(), s.getGrupo().getId(), s.getFecha(), s.getTema(), s.getTipo());
+        }
+    }
+
+    public record MarcaAsistencia(@NotNull Long inscripcionId, @NotNull EstadoAsistencia estado, String observacion) {
+    }
+
+    public record ListaAsistenciaReq(@NotEmpty List<@Valid MarcaAsistencia> marcas) {
+    }
+
+    /** @param estado null si todavia no se tomo lista para ese alumno */
+    public record AsistenciaResp(Long inscripcionId, String alumno, EstadoAsistencia estado, String observacion) {
+    }
+
+    public record TrabajoReq(@NotBlank String titulo, String descripcion, LocalDate fechaEntrega, Boolean obligatorio) {
+    }
+
+    public record TrabajoResp(Long id, Long grupoId, String titulo, String descripcion, LocalDate fechaEntrega,
+                              boolean obligatorio) {
+        public static TrabajoResp de(Trabajo t) {
+            return new TrabajoResp(t.getId(), t.getGrupo().getId(), t.getTitulo(), t.getDescripcion(),
+                    t.getFechaEntrega(), t.isObligatorio());
+        }
+    }
+
+    /** @param nota 0 a 5 con un decimal; null borra la nota (no entregado) */
+    public record NotaReq(@NotNull Long inscripcionId,
+                          @DecimalMin("0.0") @DecimalMax("5.0") @Digits(integer = 1, fraction = 1) BigDecimal nota,
+                          LocalDate fecha) {
+    }
+
+    public record NotasReq(@NotEmpty List<@Valid NotaReq> notas) {
+    }
+
+    public record NotaResp(Long inscripcionId, String alumno, BigDecimal nota, LocalDate fecha) {
+    }
+
+    public record DocumentoResp(Long id, Long requisitoPeriodoId, String requisito, boolean obligatorio,
+                                LocalDate fechaLimite, boolean entregado, LocalDate fecha, String recibidoPor) {
+        public static DocumentoResp de(DocumentoEntregado d) {
+            RequisitoPeriodo rp = d.getRequisitoPeriodo();
+            return new DocumentoResp(d.getId(), rp.getId(), rp.getRequisito().getNombre(), rp.isObligatorio(),
+                    rp.getFechaLimite(), d.isEntregado(), d.getFecha(), d.getRecibidoPor());
+        }
+    }
+
+    public record MarcaDocumentoReq(@NotNull Boolean entregado, LocalDate fecha) {
+    }
+
+    public record CargoResp(Long id, Long conceptoPagoId, String concepto, boolean obligatorio, int cuota,
+                            LocalDate fechaVencimiento, BigDecimal monto, boolean precioEspecial, BigDecimal pagado,
+                            BigDecimal saldo, boolean vencido) {
+        public static CargoResp de(Cargo c) {
+            CuotaConcepto cc = c.getCuotaConcepto();
+            BigDecimal saldo = c.getSaldo();
+            boolean vencido = saldo.signum() > 0 && cc.getFechaVencimiento() != null
+                    && cc.getFechaVencimiento().isBefore(LocalDate.now());
+            return new CargoResp(c.getId(), cc.getConceptoPago().getId(), cc.getConceptoPago().getNombre(),
+                    cc.getConceptoPago().isObligatorio(), cc.getNumero(), cc.getFechaVencimiento(), c.getMonto(),
+                    c.isPrecioEspecial(), c.getPagado(), saldo, vencido);
+        }
+    }
+
+    public record EstadoCuentaResp(Long inscripcionId, String alumno, List<CargoResp> cargos, BigDecimal total,
+                                   BigDecimal pagado, BigDecimal saldo) {
+    }
+
+    public record PagoReq(@NotNull @Positive BigDecimal monto, LocalDate fecha, @NotNull MetodoPago metodo,
+                          String numeroRecibo) {
+    }
+
+    public record PagoResp(Long id, Long cargoId, BigDecimal monto, LocalDate fecha, MetodoPago metodo,
+                           String numeroRecibo, String registradoPor, BigDecimal saldoCargo) {
+        public static PagoResp de(Pago p) {
+            return new PagoResp(p.getId(), p.getCargo().getId(), p.getMonto(), p.getFecha(), p.getMetodo(),
+                    p.getNumeroRecibo(), p.getRegistradoPor(), p.getCargo().getSaldo());
+        }
+    }
+
+    /**
+     * Resultado de las tres condiciones para ser apto, mas la alerta de faltas (que no bloquea).
+     *
+     * @param aptoCalculado lo que dice el sistema
+     * @param apto          el resultado final: la decision del coordinador si la forzo, si no el calculado
+     */
+    public record AptitudResp(Long inscripcionId, Long alumnoId, String alumno, String grupo,
+                              boolean requisitosCompletos, List<String> requisitosPendientes,
+                              boolean pagosAlDia, BigDecimal saldoPendiente,
+                              boolean trabajosAprobados, BigDecimal promedioTrabajos, BigDecimal notaMinima,
+                              long faltas, boolean alertaFaltas,
+                              boolean aptoCalculado, Boolean aptitudForzada, String motivoForzado, boolean apto) {
+    }
+
+    /** @param apto null quita la decision manual y vuelve al calculo automatico */
+    public record ForzarAptitudReq(Boolean apto, String motivo) {
+    }
+}

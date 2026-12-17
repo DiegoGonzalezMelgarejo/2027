@@ -1,0 +1,12 @@
+# Perfil de desarrollo local: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/catequesis}
+    username: ${DB_USUARIO:postgres}
+    password: ${DB_CLAVE:postgres}
+  jpa:
+    show-sql: false
+
+app:
+  jwt-secreto: ${JWT_SECRETO:solo-para-desarrollo-cambiar-en-produccion-0123456789}
+  admin-clave: ${ADMIN_CLAVE:catequesis2027}
