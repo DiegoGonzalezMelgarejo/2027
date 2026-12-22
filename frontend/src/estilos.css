@@ -83,6 +83,7 @@ svg { flex-shrink: 0; }
 .lateral .seccion { height: 21px; margin: var(--e3) 0 var(--e1); padding-left: 13px; font-size: .8rem; color: var(--tinta-3); white-space: nowrap; opacity: 0; transition: opacity .15s; }
 .lateral nav + nav { border-top: 1px solid var(--linea); }
 .lateral nav:first-of-type .seccion { margin-top: 0; }
+.lateral.sin-secciones nav { border: none; }
 .lateral a {
   display: flex; align-items: center; gap: 14px; height: 38px; padding-left: 12px; border-radius: var(--r1);
   color: var(--tinta-2); text-decoration: none; white-space: nowrap; overflow: hidden;
@@ -91,16 +92,17 @@ svg { flex-shrink: 0; }
 .lateral a:hover { background: var(--gris-velo); color: var(--tinta); }
 .lateral a.active { background: var(--lila); color: var(--indigo); font-weight: 500; }
 .lateral a.active svg { color: inherit; }
-/* Con cursor o teclado el riel se abre y muestra los nombres. En pantallas táctiles queda siempre abierto. */
-@media (min-width: 801px) and (hover: hover) {
-  .lateral:hover, .lateral:has(:focus-visible) { width: 240px; box-shadow: 0 0 40px rgba(70, 60, 140, .16); }
+/* En ventanas angostas queda un riel de íconos que se abre con el cursor o el teclado. */
+@media (min-width: 801px) and (max-width: 1199px) and (hover: hover) {
+  .lateral:hover, .lateral:has(:focus-visible) { width: 232px; box-shadow: 0 0 40px rgba(70, 60, 140, .16); }
   .lateral:hover { transition-delay: .08s; }
   :is(.lateral:hover, .lateral:has(:focus-visible)) :is(.seccion, .marca span) { opacity: 1; }
 }
-@media (min-width: 801px) and (hover: none) {
-  .lateral { width: 240px; }
+/* Con espacio, o en pantallas táctiles, los nombres están siempre a la vista. */
+@media (min-width: 1200px), (min-width: 801px) and (hover: none) {
+  .lateral { width: 232px; }
   .lateral :is(.seccion, .marca span) { opacity: 1; }
-  .lateral ~ .principal { margin-left: 240px; }
+  .lateral ~ .principal { margin-left: 232px; }
 }
 
 .principal { margin-left: 72px; flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -284,7 +286,7 @@ td .chip .btn-icono { width: 24px; min-height: 24px; }
 
 .punto { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--trazo-pendiente); background: var(--tarjeta); flex-shrink: 0; }
 .ok > .punto { background: var(--d-pagos); border-color: var(--d-pagos); color: #fff; }
-.camino { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 120px); }
+.camino { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 104px); }
 .camino li { position: relative; display: grid; justify-items: start; line-height: 1.25; }
 .camino li:not(:last-child)::before { content: ""; position: absolute; top: 9px; left: 20px; right: 0; height: 2px; background: var(--linea-fuerte); }
 .camino li.ok:not(:last-child)::before { background: var(--d-pagos); }
@@ -296,38 +298,37 @@ td .chip .btn-icono { width: 24px; min-height: 24px; }
 .palotes path { stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
 .palotes.alerta { color: var(--coral); }
 
-/* ------------------------------------------------------------------ modal */
+/* ------------------------------------------------------------- formularios */
 
-.modal { margin: auto; width: calc(100% - 32px); max-width: 540px; max-height: calc(100dvh - 32px); padding: 0; border: none; border-radius: var(--r3); color: inherit; background: var(--tarjeta); box-shadow: 0 0 0 1px rgba(70, 72, 120, .06), 0 16px 48px rgba(70, 72, 120, .22); }
-.modal-ancho { max-width: 760px; }
-.modal::backdrop { background: rgba(70, 72, 120, .4); }
-.modal[open] { animation: subir .2s var(--salida); }
-@keyframes subir { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-.modal-cuerpo { padding: var(--e5); }
-.modal-titulo { display: flex; justify-content: space-between; align-items: center; margin: -6px -8px var(--e4) 0; }
-.modal-titulo h2 { margin: 0; }
+.formulario { max-width: 760px; }
 .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e4); margin-bottom: var(--e4); }
 .rejilla > .check, .columna-completa { grid-column: 1 / -1; }
 .columna-completa { min-width: 0; margin: 0; }
 .columna-completa p { margin: var(--e3) 0 0; }
-.pie-modal { display: flex; justify-content: flex-end; gap: var(--e2); }
+.pie-formulario { display: flex; justify-content: flex-end; gap: var(--e2); }
 .opciones { display: flex; flex-direction: column; }
 
 /* ----------------------------------------------------------------- login */
 
-.login {
-  min-height: 100dvh; display: grid; place-items: center; padding: var(--e4);
-  background: linear-gradient(115deg, #b9b4ff 0%, #d9bdf8 40%, #f3bff0 70%, #ffd3dc 100%);
+/* La foto del templo llena la pantalla. Se amplía hacia la izquierda para que el formulario no tape la fachada. */
+.login { position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; display: flex; justify-content: flex-end; padding: var(--e5); background: #453a86; }
+.login-foto { position: absolute; inset: 0 0 0 -17%; z-index: -1; }
+.login-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: saturate(.85) contrast(1.04); }
+/* Luz de atardecer en los tonos de la aplicación; más oscura abajo, donde va el texto. */
+.login-foto::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, rgba(30, 20, 84, .82) 0%, rgba(30, 20, 84, .5) 22%, rgba(30, 20, 84, 0) 52%),
+    linear-gradient(115deg, rgba(85, 56, 232, .26) 0%, rgba(150, 100, 225, .1) 50%, rgba(255, 170, 195, .22) 100%);
 }
-.login-ventana { width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--r3); overflow: hidden; background: var(--tarjeta); box-shadow: 0 24px 64px rgba(90, 60, 170, .22); }
-.login-portada { background: var(--fondo); padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e7); }
-.login-portada .cruz { color: var(--indigo); }
-.login-portada ol { list-style: none; margin: 0; padding: 0; }
-.login-portada li { position: relative; display: flex; align-items: center; gap: var(--e4); padding-bottom: 28px; color: var(--tinta-2); }
-.login-portada .simbolo { background: var(--tarjeta); }
-.login-portada li:last-child { padding-bottom: 0; }
-.login-portada li:not(:last-child)::after { content: ""; position: absolute; left: 20px; top: 42px; bottom: 0; width: 2px; background: var(--linea-fuerte); }
-.login-caja { padding: 56px 40px; display: flex; flex-direction: column; gap: var(--e4); }
+.login-camino { position: absolute; left: 40px; bottom: 40px; display: flex; list-style: none; margin: 0; padding: 0; color: #fff; }
+.login-camino li { position: relative; width: 144px; display: flex; flex-direction: column; gap: var(--e2); font-size: .875rem; }
+.login-camino .simbolo { border-color: rgba(255, 255, 255, .85); border-width: 1.5px; color: #fff; }
+.login-camino li:not(:last-child)::after { content: ""; position: absolute; left: 50px; right: 8px; top: 20px; height: 1px; background: rgba(255, 255, 255, .5); }
+@media (max-width: 999px), (max-height: 559px) { .login-camino { display: none; } }
+.login-caja { width: 400px; padding: 40px; display: flex; flex-direction: column; justify-content: center; gap: var(--e4); background: var(--tarjeta); border-radius: var(--r3); box-shadow: 0 24px 64px rgba(30, 20, 84, .32); }
+.login-caja .marca { margin-bottom: var(--e6); }
+.login-caja .cruz { color: var(--indigo); }
 .login-caja p, .login-caja .aviso { margin: 0; }
 .login-caja :is(input, button) { min-height: 44px; }
 .login-caja > button { margin-top: var(--e2); }
@@ -454,6 +455,15 @@ input.nota.invalida { background: var(--coral-velo); border-color: var(--coral);
 .condiciones li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--linea-fuerte); }
 .condiciones li.ok:not(:last-child)::before { background: var(--d-pagos); }
 
+/* Portátiles: con el menú abierto, las tablas anchas se compactan para caber sin desplazarse. */
+@media (min-width: 801px) and (max-width: 1359px) {
+  .contenido { padding-inline: var(--e5); }
+  .barra { padding-inline: var(--e5); }
+  table { font-size: .875rem; }
+  td .btn-sec, td .btn-peligro, td button:not(.btn-icono, .enlace) { font-size: .875rem; padding: 0 var(--e2); }
+  .camino { grid-template-columns: repeat(3, 92px); }
+}
+
 /* --------------------------------------------------------------- celular */
 
 @media (max-width: 1000px) {
@@ -497,14 +507,12 @@ input.nota.invalida { background: var(--coral-velo); border-color: var(--coral);
 
   input, select { font-size: 16px; }   /* evita el zoom automático de iOS */
 
-  .login-ventana { grid-template-columns: 1fr; max-width: 420px; }
-  .login-portada { padding: var(--e5); gap: var(--e4); }
-  .login-portada ol { display: flex; }
-  .login-portada li { padding: 0 28px 0 0; }
-  .login-portada li:last-child { padding: 0; }
-  .login-portada li > span:last-child { display: none; }
-  .login-portada li:not(:last-child)::after { left: 42px; right: 0; top: 20px; bottom: auto; width: auto; height: 2px; }
-  .login-caja { padding: var(--e5); }
+  /* La foto arriba y el formulario abajo, al alcance del pulgar. */
+  .login { padding: 0; align-items: flex-end; background: var(--tarjeta); }
+  .login-foto { inset: 0 0 auto; height: calc(100dvh - 400px); min-height: 220px; }
+  .login-foto img { object-position: 50% 60%; }
+  .login-caja { width: 100%; min-height: 424px; margin-top: 196px; padding: var(--e5) var(--e5) var(--e6); justify-content: flex-start; border-radius: 16px 16px 0 0; box-shadow: none; }
+  .login-caja .marca { margin-bottom: 0; }
 
   .requisitos, .tablero-medio { grid-template-columns: minmax(0, 1fr); }
   .grafico-plano { gap: var(--e2); }
@@ -544,5 +552,4 @@ input.nota.invalida { background: var(--coral-velo); border-color: var(--coral);
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
-  .modal[open] { animation: none; }
 }

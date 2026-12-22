@@ -19,17 +19,20 @@ y pocos colores vivos sobre un fondo gris lila.
 - Datos: documentos azul, pagos verde, trabajos índigo (`--d-*`). El color no cambia de requisito entre gráficos.
 - Estados: `--verde` cumplido, `--azul` aviso o tardanza, `--coral` solo vencido, falta, error o acción peligrosa.
   "No apto" va en gris: a mitad de periodo es lo normal, no una alarma.
-- El degradado lila y rosa se usa solo en la pantalla de ingreso.
+- Pantalla de ingreso: foto de la parroquia (`src/imagenes/`) a pantalla completa con un velo índigo y rosa suave, y el formulario
+  en una tarjeta blanca a la derecha. En el celular la foto va arriba y el formulario abajo. El velo no lleva texto sobre zonas claras.
 
 ## Tipografía
 - Poppins: 300 en cifras grandes, 400 en texto, 500 en títulos y nombres. Nada más grueso. Base 15 px.
 
 ## Forma
 - Espacio en múltiplos de 4 (`--e1` a `--e7`). Tarjeta 24 px (16 en celular).
-- Esquinas casi rectas: 4 px, 6 en ventanas. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
+- Esquinas casi rectas: 4 px. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
 - Botón 38 px (32 en tablas); en el celular los controles miden 44 px.
-- Menú de escritorio: riel de íconos de 72 px que se abre con el cursor o el teclado y muestra los nombres.
-  En tabletas táctiles queda abierto; en el celular es un panel.
+- Menú de escritorio: 232 px con los nombres a la vista. Entre 801 y 1199 px es un riel de íconos de 72 px que se abre con
+  el cursor o el teclado; en tabletas táctiles queda abierto; en el celular es un panel.
+- El menú se agrupa por tarea y sigue el orden del trabajo: Inscripción y pagos (familia, alumno, inscripción, pago), Catequesis,
+  Configuración. Con 6 opciones o menos no lleva secciones. La pantalla se titula igual que su enlace.
 
 ## Celular
 - Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.
@@ -37,7 +40,10 @@ y pocos colores vivos sobre un fondo gris lila.
 
 ## Uso (reglas tomadas de la skill ui-ux-pro-max)
 Esta identidad manda en color y tipografía; `ui-ux-pro-max` se consulta para accesibilidad, formularios, navegación y celular.
-- Nada se descarta sin preguntar: asistencia y notas usan `cambios.ts`; los formularios, el propio `Modal`.
+- **Sin modales.** Crear o modificar siempre abre una pantalla propia con su dirección (`components/Formulario.tsx`): "Volver" arriba,
+  una tarjeta de hasta 760 px y Cancelar / Guardar al final. Quitar, cerrar o descartar solo pide un sí o no.
+- Al volver de un formulario la lista conserva filtros y selección (`filtros.ts` los guarda en la dirección).
+- Nada se descarta sin preguntar: asistencia, notas y formularios usan `cambios.ts`.
 - Todo error de carga ofrece **Reintentar** (`<Aviso onReintentar>`). Quitar algo pide confirmación.
 - En el celular los controles miden 44 px. Un rol con 5 pantallas o menos navega con la barra inferior; los demás, con el menú.
 - Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--trazo-pendiente`).

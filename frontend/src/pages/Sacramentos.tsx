@@ -1,18 +1,18 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
-import type { Sacramento } from "../types";
 import { NombreSacramento } from "../components/camino";
-import { Campo, Encabezado, Formulario, Insignia, Modal, numONulo, useAccion } from "../components/ui";
+import { Formulario, useVolver } from "../components/Formulario";
+import { Aviso, Campo, Encabezado, Insignia, numONulo, useAccion } from "../components/ui";
 
 export default function Sacramentos() {
-  const { sacramentos, recargar } = usePeriodo();
-  const [editando, setEditando] = useState<Sacramento | "nuevo" | null>(null);
+  const { sacramentos } = usePeriodo();
 
   return (
     <>
       <Encabezado titulo="Sacramentos">
-        <button onClick={() => setEditando("nuevo")}>Nuevo sacramento</button>
+        <Link className="boton" to="/sacramentos/nuevo">Nuevo sacramento</Link>
       </Encabezado>
       <div className="tarjeta">
         <table>
@@ -23,27 +23,22 @@ export default function Sacramentos() {
                 <td><b><NombreSacramento nombre={s.nombre} /></b></td>
                 <td>{s.edadMinima != null ? `${s.edadMinima} años` : "—"}</td>
                 <td>{s.activo ? <Insignia color="verde">Activo</Insignia> : <Insignia color="gris">Inactivo</Insignia>}</td>
-                <td className="derecha"><button className="btn-sec" onClick={() => setEditando(s)}>Editar</button></td>
+                <td className="derecha"><Link className="boton btn-sec" to={`/sacramentos/${s.id}/editar`}>Editar</Link></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {editando && (
-        <FormSacramento
-          s={editando === "nuevo" ? null : editando}
-          onCerrar={() => setEditando(null)}
-          onGuardado={async () => {
-            setEditando(null);
-            await recargar();
-          }}
-        />
-      )}
     </>
   );
 }
 
-function FormSacramento({ s, onCerrar, onGuardado }: { s: Sacramento | null; onCerrar: () => void; onGuardado: () => void }) {
+/** Crear (sin id en la dirección) o editar un sacramento. */
+export function FormSacramento() {
+  const { id } = useParams();
+  const { sacramentos, recargar } = usePeriodo();
+  const s = sacramentos.find((x) => x.id === Number(id));
+  const { volver, terminar } = useVolver("/sacramentos");
   const [nombre, setNombre] = useState(s?.nombre ?? "");
   const [edad, setEdad] = useState(s?.edadMinima?.toString() ?? "");
   const [activo, setActivo] = useState(s?.activo ?? true);
@@ -54,17 +49,20 @@ function FormSacramento({ s, onCerrar, onGuardado }: { s: Sacramento | null; onC
       const cuerpo = { nombre, edadMinima: numONulo(edad), activo };
       if (s) await api.put(`/sacramentos/${s.id}`, cuerpo);
       else await api.post("/sacramentos", cuerpo);
-    }).then((ok) => ok && onGuardado());
+    }).then((ok) => {
+      if (!ok) return;
+      terminar();
+      recargar().catch(() => {});
+    });
 
+  if (id && !s) return <Aviso>No se encontró el sacramento.</Aviso>;
   return (
-    <Modal titulo={s ? `Editar ${s.nombre}` : "Nuevo sacramento"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required /></Campo>
-        <Campo etiqueta="Edad mínima" ayuda="Solo genera un aviso al inscribir">
-          <input type="number" min={0} value={edad} onChange={(e) => setEdad(e.target.value)} />
-        </Campo>
-        <label className="check"><input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> Activo</label>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={s ? `Editar ${s.nombre}` : "Nuevo sacramento"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required /></Campo>
+      <Campo etiqueta="Edad mínima" ayuda="Solo genera un aviso al inscribir">
+        <input type="number" min={0} value={edad} onChange={(e) => setEdad(e.target.value)} />
+      </Campo>
+      <label className="check"><input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> Activo</label>
+    </Formulario>
   );
 }

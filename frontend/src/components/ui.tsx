@@ -1,5 +1,4 @@
-import { cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 // Piezas de interfaz compartidas por todas las pantallas.
 
@@ -100,48 +99,6 @@ export function Encabezado({ titulo, children }: { titulo: string; children?: Re
   );
 }
 
-export function Modal({ titulo, onCerrar, children, ancho }: {
-  titulo: string;
-  onCerrar: () => void;
-  children: ReactNode;
-  ancho?: boolean;
-}) {
-  // <dialog> nativo: el navegador retiene el foco adentro y lo devuelve al botón que lo abrió.
-  const ref = useRef<HTMLDialogElement>(null);
-  // Un clic afuera o Escape no debe borrar un formulario a medio llenar.
-  const escrito = useRef(false);
-  const cerrar = () => {
-    if (!escrito.current || confirm("¿Cerrar y descartar lo que escribió?")) onCerrar();
-  };
-  useLayoutEffect(() => {
-    const d = ref.current!;
-    d.showModal();
-    d.querySelector<HTMLElement>(".modal-cuerpo :is(input, select)")?.focus();
-    return () => d.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={`modal ${ancho ? "modal-ancho" : ""}`}
-      aria-label={titulo}
-      onCancel={(e) => {
-        e.preventDefault();
-        cerrar();
-      }}
-      onChange={() => { escrito.current = true; }}
-      onMouseDown={(e) => e.target === e.currentTarget && cerrar()}
-    >
-      <div className="modal-cuerpo">
-        <div className="modal-titulo">
-          <h2>{titulo}</h2>
-          <button className="btn-icono" onClick={cerrar} aria-label="Cerrar"><X size={20} aria-hidden="true" /></button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
 export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: ReactNode; ayuda?: string }) {
   const id = useId();
   // Si el contenido es un solo control (input, select o un selector propio que reciba id),
@@ -153,32 +110,6 @@ export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; childre
       {control ? cloneElement(children, { id: children.props.id ?? id }) : children}
       {ayuda && <small>{ayuda}</small>}
     </div>
-  );
-}
-
-/** Formulario dentro de un modal con botones Guardar / Cancelar. */
-export function Formulario({ onGuardar, onCancelar, error, ocupado, children, textoGuardar = "Guardar" }: {
-  onGuardar: () => void;
-  onCancelar: () => void;
-  error: string | null;
-  ocupado: boolean;
-  children: ReactNode;
-  textoGuardar?: string;
-}) {
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onGuardar();
-      }}
-    >
-      <div className="rejilla">{children}</div>
-      <Aviso>{error}</Aviso>
-      <div className="pie-modal">
-        <button type="button" className="btn-sec" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" disabled={ocupado}>{ocupado ? "Guardando…" : textoGuardar}</button>
-      </div>
-    </form>
   );
 }
 

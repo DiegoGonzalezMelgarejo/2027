@@ -22,17 +22,18 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 
 | Menú | Pantalla | Coordinador | Secretaría | Catequista |
 |---|---|:-:|:-:|:-:|
-| Periodo | Inicio (tablero; el catequista ve sus grupos y alertas) | ✓ | ✓ | ✓ |
+| | Inicio (tablero; el catequista ve sus grupos y alertas) | ✓ | ✓ | ✓ |
+| Inscripción y pagos | Familias: representantes, alumnos y **precio especial por alumno** | ✓ (asigna) | ✓ (ve) | |
+| | Alumnos (buscador, ficha con historial) | ✓ | ✓ | |
 | | Inscripciones: lista, nueva inscripción, ficha con documentos, estado de cuenta y apto, cambio de grupo, retiro | ✓ | ✓ | |
-| | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
-| | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Pagos: caja por alumno, cuotas con saldo y vencimiento, abonos parciales | ✓ | ✓ | |
+| Catequesis | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
+| | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
-| Personas | Alumnos (buscador, ficha con historial) | ✓ | ✓ | |
-| | Familias: representantes, alumnos y **precio especial por alumno** | ✓ (asigna) | ✓ (ve) | |
-| | Catequistas, Usuarios | ✓ | | |
-| Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Grupos y asignación de catequistas, Requisitos por sacramento y periodo, Conceptos de pago en cuotas | ✓ | | |
+| | Grupos y asignación de catequistas, Catequistas | ✓ | | |
+| Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Documentos a pedir por sacramento y periodo, Cobros y cuotas, Usuarios | ✓ | | |
 
+Crear y modificar se hace siempre en una pantalla propia con su dirección (`/alumnos/nuevo`, `/grupos/3/editar`…), sin modales.
 El periodo de trabajo se elige en la barra superior. Un periodo cerrado queda en solo lectura.
 El menú se arma según el rol que viene en el token; la API vuelve a validar cada permiso.
 
@@ -44,9 +45,12 @@ src/
   auth.tsx            sesión (login, salida, vencimiento del token)
   periodo.tsx         periodo elegido y catálogo de sacramentos
   rutas.ts            descarga de cada pantalla solo cuando se abre
+  filtros.ts          filtros de las listas guardados en la dirección, para conservarlos al volver
+  cambios.ts          pregunta antes de salir con algo sin guardar
+  recado.ts           lo que un formulario le informa a la pantalla a la que vuelve
   types.ts            tipos de las respuestas de la API
   components/         layout, formularios y paneles compartidos (documentos, estado de cuenta, apto)
-  pages/              una pantalla por archivo
+  pages/              una pantalla por archivo, junto con sus formularios
 e2e/flujo.mjs         prueba de punta a punta en el navegador
 ```
 

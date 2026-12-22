@@ -1,14 +1,15 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { EstadoPeriodo, Periodo } from "../types";
-import { Aviso, Campo, Encabezado, Formulario, Insignia, Modal, fecha, titulo, useAccion } from "../components/ui";
+import { Formulario, useVolver } from "../components/Formulario";
+import { Aviso, Campo, Encabezado, Insignia, fecha, titulo, useAccion } from "../components/ui";
 
 const COLOR: Record<EstadoPeriodo, "azul" | "verde" | "gris"> = { PLANIFICADO: "azul", ABIERTO: "verde", CERRADO: "gris" };
 
 export default function Periodos() {
   const { periodos, recargar, elegir } = usePeriodo();
-  const [editando, setEditando] = useState<Periodo | "nuevo" | null>(null);
   const accion = useAccion();
   const [mensaje, setMensaje] = useState<string | null>(null);
 
@@ -33,7 +34,7 @@ export default function Periodos() {
   return (
     <>
       <Encabezado titulo="Periodos">
-        <button onClick={() => setEditando("nuevo")}>Nuevo periodo</button>
+        <Link className="boton" to="/periodos/nuevo">Nuevo periodo</Link>
       </Encabezado>
       <Aviso>{accion.error}</Aviso>
       <Aviso tipo="ok">{mensaje}</Aviso>
@@ -53,7 +54,7 @@ export default function Periodos() {
                 <td>{p.notaMinima}</td>
                 <td className="derecha botones">
                   <button className="btn-sec" onClick={() => elegir(p.id)}>Trabajar en este</button>
-                  {p.estado !== "CERRADO" && <button className="btn-sec" onClick={() => setEditando(p)}>Editar</button>}
+                  {p.estado !== "CERRADO" && <Link className="boton btn-sec" to={`/periodos/${p.id}/editar`}>Editar</Link>}
                   {p.estado === "PLANIFICADO" && <button onClick={() => cambiarEstado(p, "ABIERTO")}>Abrir</button>}
                   {p.estado === "ABIERTO" && (
                     <>
@@ -67,21 +68,16 @@ export default function Periodos() {
           </tbody>
         </table>
       </div>
-      {editando && (
-        <FormPeriodo
-          periodo={editando === "nuevo" ? null : editando}
-          onCerrar={() => setEditando(null)}
-          onGuardado={async () => {
-            setEditando(null);
-            await recargar();
-          }}
-        />
-      )}
     </>
   );
 }
 
-function FormPeriodo({ periodo, onCerrar, onGuardado }: { periodo: Periodo | null; onCerrar: () => void; onGuardado: () => void }) {
+/** Crear (sin id en la dirección) o editar un periodo. */
+export function FormPeriodo() {
+  const { id } = useParams();
+  const { periodos, recargar } = usePeriodo();
+  const periodo = periodos.find((p) => p.id === Number(id));
+  const { volver, terminar } = useVolver("/periodos");
   const [f, setF] = useState({
     nombre: periodo?.nombre ?? "",
     fechaInicio: periodo?.fechaInicio ?? "",
@@ -97,21 +93,24 @@ function FormPeriodo({ periodo, onCerrar, onGuardado }: { periodo: Periodo | nul
       const cuerpo = { ...f, faltasAlerta: Number(f.faltasAlerta), notaMinima: Number(f.notaMinima) };
       if (periodo) await api.put(`/periodos/${periodo.id}`, cuerpo);
       else await api.post("/periodos", cuerpo);
-    }).then((ok) => ok && onGuardado());
+    }).then((ok) => {
+      if (!ok) return;
+      terminar();
+      recargar().catch(() => {});
+    });
 
+  if (id && !periodo) return <Aviso>No se encontró el periodo.</Aviso>;
   return (
-    <Modal titulo={periodo ? `Editar ${periodo.nombre}` : "Nuevo periodo"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Nombre"><input value={f.nombre} onChange={set("nombre")} required placeholder="2027" /></Campo>
-        <Campo etiqueta="Fecha de inicio"><input type="date" value={f.fechaInicio} onChange={set("fechaInicio")} required /></Campo>
-        <Campo etiqueta="Fecha de fin"><input type="date" value={f.fechaFin} onChange={set("fechaFin")} required /></Campo>
-        <Campo etiqueta="Faltas para la alerta" ayuda="Faltas sin justificar; solo avisa, no impide ser apto">
-          <input type="number" min={1} value={f.faltasAlerta} onChange={set("faltasAlerta")} required />
-        </Campo>
-        <Campo etiqueta="Nota mínima de trabajos" ayuda="Promedio de 0 a 5 para ser apto">
-          <input type="number" min={0} max={5} step={0.1} value={f.notaMinima} onChange={set("notaMinima")} required />
-        </Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={periodo ? `Editar ${periodo.nombre}` : "Nuevo periodo"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Nombre"><input value={f.nombre} onChange={set("nombre")} required placeholder="2027" /></Campo>
+      <Campo etiqueta="Fecha de inicio"><input type="date" value={f.fechaInicio} onChange={set("fechaInicio")} required /></Campo>
+      <Campo etiqueta="Fecha de fin"><input type="date" value={f.fechaFin} onChange={set("fechaFin")} required /></Campo>
+      <Campo etiqueta="Faltas para la alerta" ayuda="Faltas sin justificar; solo avisa, no impide ser apto">
+        <input type="number" min={1} value={f.faltasAlerta} onChange={set("faltasAlerta")} required />
+      </Campo>
+      <Campo etiqueta="Nota mínima de trabajos" ayuda="Promedio de 0 a 5 para ser apto">
+        <input type="number" min={0} max={5} step={0.1} value={f.notaMinima} onChange={set("notaMinima")} required />
+      </Campo>
+    </Formulario>
   );
 }

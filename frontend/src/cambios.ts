@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useBlocker } from "react-router";
 
-// Protege lo que se está escribiendo en la lista de asistencia o en las notas: antes de salir de la
+// Protege lo que se está escribiendo en la lista de asistencia, en las notas o en un formulario: antes de salir de la
 // pantalla, cambiar de grupo, de sesión o de periodo, pregunta si se descarta.
 
 const MENSAJE = "Hay cambios sin guardar. ¿Salir y descartarlos?";
@@ -15,6 +15,11 @@ export function useCambiosSinGuardar(hay: boolean) {
       pendientes = false;
     };
   }, [hay]);
+}
+
+/** Lo escrito ya se guardó: se puede salir sin preguntar. */
+export function olvidarCambios() {
+  pendientes = false;
 }
 
 /** true si se puede seguir: no hay cambios o la persona aceptó descartarlos. */
