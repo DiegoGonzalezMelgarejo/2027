@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
 import type { Alumno, Familia, Inscripcion } from "../types";
 import {
   Aviso, Campo, Cargando, Encabezado, Formulario, Modal, Vacio, fecha, nulo, useAccion, useCargar,
 } from "../components/ui";
+import { NombreSacramento } from "../components/camino";
 import { InsigniaEstado } from "./Inscripciones";
 
 export function edad(nacimiento: string | null) {
@@ -32,7 +34,7 @@ export default function Alumnos() {
         </form>
         <button onClick={() => setCreando(true)}>Nuevo alumno</button>
       </Encabezado>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && lista.datos.length === 0 && <Vacio>No se encontraron alumnos.</Vacio>}
       {lista.datos.length > 0 && (
@@ -42,7 +44,7 @@ export default function Alumnos() {
             <tbody>
               {lista.datos.map((a) => (
                 <tr key={a.id} onClick={() => navegar(`/alumnos/${a.id}`)}>
-                  <td><b>{a.apellidos}, {a.nombres}</b></td>
+                  <td><Link className="fila-enlace" to={`/alumnos/${a.id}`} onClick={(e) => e.stopPropagation()}>{a.apellidos}, {a.nombres}</Link></td>
                   <td>{a.documento ?? "—"}</td>
                   <td>{edad(a.fechaNacimiento) ?? "—"}</td>
                   <td>{a.familia ?? <span className="tenue">Sin familia</span>}</td>
@@ -73,8 +75,8 @@ export function FichaAlumno() {
 
   return (
     <>
-      <p><Link to="/alumnos">← Alumnos</Link></p>
-      <Aviso>{alumno.error}</Aviso>
+      <Link className="volver" to="/alumnos"><ArrowLeft size={16} aria-hidden="true" />Alumnos</Link>
+      <Aviso onReintentar={alumno.recargar}>{alumno.error}</Aviso>
       {a && (
         <>
           <Encabezado titulo={`${a.nombres} ${a.apellidos}`}>
@@ -102,7 +104,7 @@ export function FichaAlumno() {
                   {historial.datos.map((i) => (
                     <tr key={i.id}>
                       <td>{i.periodo}</td>
-                      <td>{i.sacramento}</td>
+                      <td><NombreSacramento nombre={i.sacramento} /></td>
                       <td>{i.grupo ?? "—"}</td>
                       <td>{fecha(i.fecha)}</td>
                       <td><InsigniaEstado estado={i.estado} /></td>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { useAuth } from "./auth";
 import { PeriodoProvider } from "./periodo";
@@ -6,20 +6,25 @@ import type { Rol } from "./types";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Inicio from "./pages/Inicio";
-import Periodos from "./pages/Periodos";
-import Sacramentos from "./pages/Sacramentos";
-import Requisitos from "./pages/Requisitos";
-import Conceptos from "./pages/Conceptos";
-import Grupos from "./pages/Grupos";
-import Catequistas from "./pages/Catequistas";
-import Usuarios from "./pages/Usuarios";
-import Alumnos, { FichaAlumno } from "./pages/Alumnos";
-import Familias, { FichaFamilia } from "./pages/Familias";
-import Inscripciones, { DetalleInscripcion } from "./pages/Inscripciones";
-import Asistencia from "./pages/Asistencia";
-import Trabajos from "./pages/Trabajos";
-import Pagos from "./pages/Pagos";
-import Aptitud from "./pages/Aptitud";
+import { pantallas } from "./rutas";
+
+const Inscripciones = lazy(pantallas.inscripciones);
+const DetalleInscripcion = lazy(() => pantallas.inscripciones().then((m) => ({ default: m.DetalleInscripcion })));
+const Asistencia = lazy(pantallas.asistencia);
+const Trabajos = lazy(pantallas.trabajos);
+const Pagos = lazy(pantallas.pagos);
+const Aptitud = lazy(pantallas.aptitud);
+const Alumnos = lazy(pantallas.alumnos);
+const FichaAlumno = lazy(() => pantallas.alumnos().then((m) => ({ default: m.FichaAlumno })));
+const Familias = lazy(pantallas.familias);
+const FichaFamilia = lazy(() => pantallas.familias().then((m) => ({ default: m.FichaFamilia })));
+const Catequistas = lazy(pantallas.catequistas);
+const Usuarios = lazy(pantallas.usuarios);
+const Periodos = lazy(pantallas.periodos);
+const Sacramentos = lazy(pantallas.sacramentos);
+const Grupos = lazy(pantallas.grupos);
+const Requisitos = lazy(pantallas.requisitos);
+const Conceptos = lazy(pantallas.conceptos);
 
 const C: Rol = "COORDINADOR", S: Rol = "SECRETARIA", K: Rol = "CATEQUISTA";
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { Catequista, Grupo, RolCatequista } from "../types";
+import { NombreSacramento } from "../components/camino";
 import { SelectorSacramento, useGrupos } from "../components/selectores";
 import {
   Aviso, Campo, Cargando, Encabezado, Formulario, Modal, Vacio, nulo, numONulo, titulo, useAccion, useCargar,
@@ -19,11 +20,13 @@ export default function Grupos() {
 
   const lista = sacramentoId ? grupos.datos.filter((g) => g.sacramentoId === sacramentoId) : grupos.datos;
 
-  const quitar = (g: Grupo, catequistaId: number) =>
+  const quitar = (g: Grupo, c: Grupo["catequistas"][number]) => {
+    if (!confirm(`¿Quitar a ${c.nombres} de ${g.nombre}?`)) return;
     accion.ejecutar(async () => {
-      await api.del(`/grupos/${g.id}/catequistas/${catequistaId}`);
+      await api.del(`/grupos/${g.id}/catequistas/${c.catequistaId}`);
       await grupos.recargar();
     });
+  };
 
   return (
     <>
@@ -42,7 +45,7 @@ export default function Grupos() {
               {lista.map((g) => (
                 <tr key={g.id}>
                   <td><b>{g.nombre}</b></td>
-                  <td>{g.sacramento}</td>
+                  <td><NombreSacramento nombre={g.sacramento} /></td>
                   <td>{[g.diaSemana, g.hora?.slice(0, 5)].filter(Boolean).join(" ") || "—"}</td>
                   <td>{g.aula ?? "—"}</td>
                   <td>{g.cupo ?? "—"}</td>
@@ -51,7 +54,7 @@ export default function Grupos() {
                     {g.catequistas.map((c) => (
                       <span key={c.catequistaId} className="chip">
                         {c.nombres} <small>({titulo(c.rol)})</small>
-                        {!cerrado && <button className="btn-icono" title="Quitar" onClick={() => quitar(g, c.catequistaId)}>×</button>}
+                        {!cerrado && <button className="btn-icono" aria-label={`Quitar a ${c.nombres}`} onClick={() => quitar(g, c)}>×</button>}
                       </span>
                     ))}
                   </td>

@@ -1,7 +1,9 @@
 # Catequesis 2027 · Front-end
 
 Pantallas en **React 19 + TypeScript + Vite** que consumen la API REST de `backend/`.
-Sin librerías de componentes: React Router para la navegación y CSS propio (`src/estilos.css`).
+Sin librerías de componentes: React Router para la navegación, CSS propio (`src/estilos.css`), íconos de Lucide y
+la fuente Poppins incluida en el proyecto (no se pide a servidores externos).
+El sistema visual está descrito en `../.interface-design/system.md`.
 
 ## Ejecutar en local
 
@@ -41,6 +43,7 @@ src/
   api.ts              cliente HTTP: token JWT, errores de la API como mensajes
   auth.tsx            sesión (login, salida, vencimiento del token)
   periodo.tsx         periodo elegido y catálogo de sacramentos
+  rutas.ts            descarga de cada pantalla solo cuando se abre
   types.ts            tipos de las respuestas de la API
   components/         layout, formularios y paneles compartidos (documentos, estado de cuenta, apto)
   pages/              una pantalla por archivo

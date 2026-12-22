@@ -217,6 +217,12 @@ let fallo = false;
     await ir('Inicio');
     await page.getByText('Inscritos vigentes').waitFor();
     await shot('inicio');
+    // En el celular el coordinador usa el menú desplegable.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Menú' }).click();
+    await ir('Pagos');
+    await page.getByRole('heading', { name: 'Pagos' }).waitFor();
+    await page.setViewportSize({ width: 1366, height: 900 });
     await page.getByRole('button', { name: 'Salir' }).click();
   });
   await paso('secretaria', async () => {
@@ -272,10 +278,29 @@ let fallo = false;
     await page.getByRole('row').filter({ hasText: 'Luis' }).getByText('Alerta').waitFor();
     await shot('aptitud-catequista');
   });
+  await paso('cambios sin guardar', async () => {
+    await ir('Asistencia');
+    const deLuis = page.locator('.toma-lista li').filter({ hasText: 'Luis' });
+    await deLuis.getByRole('button', { name: 'J', exact: true }).click();
+    let preguntas = 0;
+    page.removeAllListeners('dialog');
+    const rechazar = (d) => { preguntas++; d.dismiss(); };
+    page.on('dialog', rechazar);
+    await ir('Inicio');
+    await page.waitForTimeout(300);
+    if (preguntas !== 1 || !page.url().includes('/asistencia')) throw new Error('salió sin confirmar: ' + preguntas + ' ' + page.url());
+    await page.locator('.lista-sesiones button').nth(1).click();
+    if (preguntas !== 2) throw new Error('cambió de sesión sin confirmar');
+    if (await deLuis.getByRole('button', { name: 'J', exact: true }).getAttribute('aria-pressed') !== 'true') throw new Error('se perdió la marca');
+    page.off('dialog', rechazar);
+    page.on('dialog', (d) => d.accept());
+    await ir('Inicio');
+    await page.getByText('Primera Comunión · Grupo A').waitFor();
+  });
   await paso('movil asistencia', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: 'Menú' }).click();
-    await page.locator('.lateral').getByRole('link', { name: 'Asistencia' }).click();
+    // El catequista navega con la barra inferior.
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Asistencia' }).click();
     await page.locator('.toma-lista li').first().waitFor();
     await shot('movil-asistencia');
   });

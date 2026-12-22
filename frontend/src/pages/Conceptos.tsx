@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { ConceptoPago } from "../types";
+import { NombreSacramento } from "../components/camino";
 import { SelectorSacramento } from "../components/selectores";
 import {
   Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, dinero, fecha, nulo, useAccion, useCargar,
@@ -28,17 +29,19 @@ export default function Conceptos() {
         Lo que se cobra a cada alumno en {periodo?.nombre}. Cada concepto se divide en 1 o más cuotas; al inscribir se crea un cargo por cuota.
         Los precios especiales por familia se asignan en Familias.
       </p>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && lista.datos.length === 0 && <Vacio>No hay conceptos de pago en este periodo.</Vacio>}
       <div className="lista-tarjetas">
         {lista.datos.map((c) => (
           <div className="tarjeta" key={c.id}>
             <div className="tarjeta-titulo">
-              <h2>{c.nombre}</h2>
               <div>
-                <Insignia color="azul">{nombreSac(c.sacramentoId)}</Insignia>{" "}
-                {c.obligatorio ? <Insignia color="ambar">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
+                <h2>{c.nombre}</h2>
+                <NombreSacramento nombre={nombreSac(c.sacramentoId)} />
+              </div>
+              <div>
+                {c.obligatorio ? <Insignia color="azul">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
               </div>
             </div>
             <p className="cifra">{dinero(c.montoTotal)} <small className="tenue">por alumno, en {c.numeroCuotas} cuota{c.numeroCuotas > 1 ? "s" : ""}</small></p>
@@ -176,7 +179,7 @@ function FormConcepto({ periodoId, periodoAbierto, sacramentoInicial, onCerrar, 
                     ) : fecha(q.fechaVencimiento)}
                   </td>
                   {personalizar && (
-                    <td>{cuotas.length > 1 && <button type="button" className="btn-icono" onClick={() => setCuotas(cuotas.filter((_, j) => j !== i))}>×</button>}</td>
+                    <td>{cuotas.length > 1 && <button type="button" className="btn-icono" aria-label={`Quitar la cuota ${i + 1}`} onClick={() => setCuotas(cuotas.filter((_, j) => j !== i))}>×</button>}</td>
                   )}
                 </tr>
               ))}

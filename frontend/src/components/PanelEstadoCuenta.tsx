@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import type { Cargo, EstadoCuenta, MetodoPago, Pago } from "../types";
-import { Aviso, Campo, Cargando, Formulario, Insignia, Modal, Vacio, dinero, fecha, hoy, nulo, useAccion, useCargar } from "./ui";
+import { Avance, Aviso, Campo, Cargando, Formulario, Insignia, Modal, Vacio, dinero, fecha, hoy, nulo, useAccion, useCargar } from "./ui";
 
 /** Cargos de la inscripción (uno por cuota) con lo pagado y el saldo; permite registrar abonos. */
 export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
@@ -25,14 +25,15 @@ export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
 
   return (
     <div className="tarjeta">
-      <Aviso>{cuenta.error}</Aviso>
+      <Aviso onReintentar={cuenta.recargar}>{cuenta.error}</Aviso>
       <Cargando activo={cuenta.cargando} />
       {c && (
         <>
           <div className="resumen">
+            <div className="principal-cifra"><span>Saldo</span><b className={c.saldo > 0 ? "" : "verde"}>{dinero(c.saldo)}</b></div>
+            <div><span>Pagado</span><b>{dinero(c.pagado)}</b></div>
             <div><span>Total</span><b>{dinero(c.total)}</b></div>
-            <div><span>Pagado</span><b className="verde">{dinero(c.pagado)}</b></div>
-            <div><span>Saldo</span><b className={c.saldo > 0 ? "rojo" : "verde"}>{dinero(c.saldo)}</b></div>
+            <Avance parte={c.pagado} total={c.total} />
           </div>
           {recibo && (
             <Aviso tipo="ok">
@@ -44,10 +45,10 @@ export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
           {[...conceptos.entries()].map(([nombre, cargos]) => (
             <div key={nombre} className="bloque">
               <h3>
-                {nombre} {cargos[0].obligatorio ? <Insignia color="ambar">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
-                {cargos[0].precioEspecial && <> <Insignia color="azul">Precio especial de la familia</Insignia></>}
+                {nombre} {cargos[0].obligatorio ? <Insignia color="azul">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
+                {cargos[0].precioEspecial && <> <Insignia color="ambar">Precio especial de la familia</Insignia></>}
               </h3>
-              <table className="compacta">
+              <div className="desplazable"><table className="compacta cuentas">
                 <thead><tr><th>Cuota</th><th>Vence</th><th>Monto</th><th>Pagado</th><th>Saldo</th><th></th></tr></thead>
                 <tbody>
                   {cargos.map((g) => (
@@ -63,7 +64,7 @@ export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           ))}
         </>

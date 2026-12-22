@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
@@ -8,6 +9,7 @@ import { SelectorGrupo, SelectorSacramento, useGrupos } from "../components/sele
 import {
   Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, fecha, nulo, titulo, useAccion, useCargar,
 } from "../components/ui";
+import { NombreSacramento } from "../components/camino";
 import { PanelDocumentos } from "../components/PanelDocumentos";
 import { PanelEstadoCuenta } from "../components/PanelEstadoCuenta";
 import { PanelAptitud } from "../components/PanelAptitud";
@@ -61,7 +63,7 @@ export default function Inscripciones() {
         </select>
         <span className="tenue">{visibles.length} inscripciones</span>
       </div>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && visibles.length === 0 && <Vacio>No hay inscripciones con estos filtros.</Vacio>}
       {visibles.length > 0 && (
@@ -71,8 +73,8 @@ export default function Inscripciones() {
             <tbody>
               {visibles.map((i) => (
                 <tr key={i.id} onClick={() => navegar(`/inscripciones/${i.id}`)}>
-                  <td><b>{i.alumno}</b></td>
-                  <td>{i.sacramento}</td>
+                  <td><Link className="fila-enlace" to={`/inscripciones/${i.id}`} onClick={(e) => e.stopPropagation()}>{i.alumno}</Link></td>
+                  <td><NombreSacramento nombre={i.sacramento} /></td>
                   <td>{i.grupo ?? <Insignia color="ambar">Sin grupo</Insignia>}</td>
                   <td>{fecha(i.fecha)}</td>
                   <td><InsigniaEstado estado={i.estado} /></td>
@@ -208,7 +210,7 @@ export function DetalleInscripcion() {
 
   return (
     <>
-      <p><button className="enlace" onClick={() => navegar(-1)}>← Volver</button></p>
+      <button className="volver" onClick={() => navegar(-1)}><ArrowLeft size={16} aria-hidden="true" />Volver</button>
       <Aviso>{ins.error || accion.error}</Aviso>
       {i && (
         <>
@@ -220,7 +222,7 @@ export function DetalleInscripcion() {
           <div className="tarjeta">
             <dl className="datos">
               <div><dt>Periodo</dt><dd>{i.periodo}</dd></div>
-              <div><dt>Sacramento</dt><dd>{i.sacramento}</dd></div>
+              <div><dt>Sacramento</dt><dd><NombreSacramento nombre={i.sacramento} /></dd></div>
               <div>
                 <dt>Grupo</dt>
                 <dd>

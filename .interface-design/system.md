@@ -1,0 +1,44 @@
+# Sistema visual de Catequesis
+
+**Para quién.** El catequista que toma lista de pie, en el celular, con el grupo esperando; la secretaria que
+cobra y recibe documentos en el despacho; el coordinador que quiere saber quién está listo y qué falta.
+**Cómo se siente.** Minimalista, según la imagen que eligió la parroquia: mucho aire, tarjetas blancas, cifras finas
+y pocos colores vivos sobre un fondo gris lila.
+
+## Elementos propios
+- **Camino al sacramento** (`components/camino.tsx`): documentos, pagos y trabajos como tres puntos unidos por una línea.
+  Punto verde con visto = cumplido; aro gris vacío = falta, y el texto dice qué falta.
+- **Símbolo por sacramento**: agua (Bautismo), trigo (Comunión), fuego (Confirmación), alianza (Matrimonio).
+  Aro fino de color con ícono de línea adentro. Un sacramento nuevo usa el símbolo genérico.
+- **Anillos y barras** (`components/graficos.tsx`): solo datos reales, siempre con la cifra escrita.
+- **Palotes** para las faltas, como en la libreta de lista.
+
+## Color (variables en `frontend/src/estilos.css`)
+- Fondo `--fondo`, tarjetas `--tarjeta`, texto `--tinta` / `--tinta-2` / `--tinta-3`.
+- `--indigo` es el único color de acción: botones, enlaces, selección, foco. `--lila` es su velo.
+- Datos: documentos azul, pagos verde, trabajos índigo (`--d-*`). El color no cambia de requisito entre gráficos.
+- Estados: `--verde` cumplido, `--azul` aviso o tardanza, `--coral` solo vencido, falta, error o acción peligrosa.
+  "No apto" va en gris: a mitad de periodo es lo normal, no una alarma.
+- El degradado lila y rosa se usa solo en la pantalla de ingreso.
+
+## Tipografía
+- Poppins: 300 en cifras grandes, 400 en texto, 500 en títulos y nombres. Nada más grueso. Base 15 px.
+
+## Forma
+- Espacio en múltiplos de 4 (`--e1` a `--e7`). Tarjeta 24 px (16 en celular).
+- Esquinas casi rectas: 4 px, 6 en ventanas. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
+- Botón 38 px (32 en tablas); en el celular los controles miden 44 px.
+- Menú de escritorio: riel de íconos de 72 px que se abre con el cursor o el teclado y muestra los nombres.
+  En tabletas táctiles queda abierto; en el celular es un panel.
+
+## Celular
+- Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.
+- Estado de apto: cada alumno es un bloque. Las demás tablas se desplazan dentro de su tarjeta.
+
+## Uso (reglas tomadas de la skill ui-ux-pro-max)
+Esta identidad manda en color y tipografía; `ui-ux-pro-max` se consulta para accesibilidad, formularios, navegación y celular.
+- Nada se descarta sin preguntar: asistencia y notas usan `cambios.ts`; los formularios, el propio `Modal`.
+- Todo error de carga ofrece **Reintentar** (`<Aviso onReintentar>`). Quitar algo pide confirmación.
+- En el celular los controles miden 44 px. Un rol con 5 pantallas o menos navega con la barra inferior; los demás, con el menú.
+- Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--trazo-pendiente`).
+- Campos obligatorios con asterisco. Al cambiar de pantalla, el foco va al contenido.

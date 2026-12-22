@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../api";
+import { confirmarDescartar, useCambiosSinGuardar } from "../cambios";
 import { usePeriodo } from "../periodo";
 import type { Aptitud, AsistenciaFila, EstadoAsistencia, Sesion, TipoSesion } from "../types";
 import { SelectorGrupo, useGrupos } from "../components/selectores";
@@ -41,13 +42,14 @@ export default function Asistencia() {
     setSesionId((actual) => (orden.some((s) => s.id === actual) ? actual : orden[0]?.id ?? null));
   }, [sesiones.datos]);
 
+  const conAlerta = useMemo(() => new Set(alertas.datos.map((a) => a.inscripcionId)), [alertas.datos]);
   const ordenadas = [...sesiones.datos].sort((a, b) => b.fecha.localeCompare(a.fecha));
   const sesion = sesiones.datos.find((s) => s.id === sesionId) ?? null;
 
   return (
     <>
       <Encabezado titulo="Asistencia">
-        <SelectorGrupo grupos={grupos.datos} valor={grupoId} onCambio={setGrupoId} autoElegir />
+        <SelectorGrupo grupos={grupos.datos} valor={grupoId} onCambio={(g) => confirmarDescartar() && setGrupoId(g)} autoElegir />
       </Encabezado>
       <Aviso>{grupos.error || sesiones.error}</Aviso>
       {!grupos.cargando && grupos.datos.length === 0 && <Vacio>No hay grupos asignados en este periodo.</Vacio>}
@@ -60,18 +62,18 @@ export default function Asistencia() {
       )}
 
       {grupoId && (
-        <div className="dos-paneles">
+        <div className="dos-paneles asistencia">
           <div className="tarjeta panel-sesiones">
             <div className="tarjeta-titulo">
               <h2>Sesiones</h2>
-              {!cerrado && <button onClick={() => setCreando(true)}>Nueva</button>}
+              {!cerrado && <button onClick={() => confirmarDescartar() && setCreando(true)}>Nueva</button>}
             </div>
             <Cargando activo={sesiones.cargando} />
             {!sesiones.cargando && ordenadas.length === 0 && <Vacio>Todavía no hay sesiones.</Vacio>}
             <ul className="lista-sesiones">
               {ordenadas.map((s) => (
                 <li key={s.id}>
-                  <button className={s.id === sesionId ? "activa" : ""} onClick={() => setSesionId(s.id)}>
+                  <button className={s.id === sesionId ? "activa" : ""} aria-pressed={s.id === sesionId} onClick={() => s.id !== sesionId && confirmarDescartar() && setSesionId(s.id)}>
                     <b>{fecha(s.fecha)}</b> <Insignia color="gris">{titulo(s.tipo)}</Insignia>
                     <div className="tenue">{s.tema ?? "Sin tema"}</div>
                   </button>
@@ -85,7 +87,7 @@ export default function Asistencia() {
                 key={sesion.id}
                 sesion={sesion}
                 editable={!cerrado}
-                conAlerta={new Set(alertas.datos.map((a) => a.inscripcionId))}
+                conAlerta={conAlerta}
                 onGuardada={() => alertas.recargar()}
               />
             ) : (
@@ -135,6 +137,7 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
   const cambios = lista.datos.filter(
     (f) => marcas[f.inscripcionId] && (marcas[f.inscripcionId] !== f.estado || (obs[f.inscripcionId] ?? "") !== (f.observacion ?? "")),
   );
+  useCambiosSinGuardar(cambios.length > 0);
   const sinMarcar = lista.datos.filter((f) => !marcas[f.inscripcionId]).length;
 
   const guardar = () =>
@@ -166,8 +169,9 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
           </button>
         )}
       </div>
-      <p className="tenue">
-        P presente · T tarde · F falta · J justificada. Las tardanzas y las justificadas no cuentan como falta.
+      <p className="leyenda tenue">
+        {MARCAS.map((m) => <span key={m.estado}><i className={m.clase}>{m.corto}</i> {titulo(m.estado)}</span>)}
+        <span>Las tardanzas y las justificadas no cuentan como falta.</span>
       </p>
       <Aviso>{lista.error || accion.error}</Aviso>
       <Cargando activo={lista.cargando} />
@@ -176,17 +180,18 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
         {lista.datos.map((f) => (
           <li key={f.inscripcionId}>
             <div className="nombre">
-              {f.alumno} {conAlerta.has(f.inscripcionId) && <Insignia color="rojo">Alerta</Insignia>}
+              <span>{f.alumno} {conAlerta.has(f.inscripcionId) && <Insignia color="rojo">Alerta</Insignia>}</span>
               {marcas[f.inscripcionId] === "JUSTIFICADA" || obs[f.inscripcionId] ? (
                 <input className="obs" placeholder="Observación" value={obs[f.inscripcionId] ?? ""} disabled={!editable}
                   onChange={(e) => { setGuardado(false); setObs({ ...obs, [f.inscripcionId]: e.target.value }); }} />
               ) : null}
             </div>
-            <div className="marcas">
+            <div className="marcas" role="group" aria-label={`Asistencia de ${f.alumno}`}>
               {MARCAS.map((m) => (
                 <button
                   key={m.estado}
                   title={titulo(m.estado)}
+                  aria-pressed={marcas[f.inscripcionId] === m.estado}
                   disabled={!editable}
                   className={`btn-marca ${m.clase} ${marcas[f.inscripcionId] === m.estado ? "elegida" : ""}`}
                   onClick={() => marcar(f.inscripcionId, m.estado)}
@@ -201,10 +206,15 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
       {lista.datos.length > 0 && (
         <div className="pie-lista">
           <span className="tenue">
-            {conteo("PRESENTE")} presentes · {conteo("TARDE")} tarde · {conteo("FALTA")} faltas · {conteo("JUSTIFICADA")} justificadas
-            {sinMarcar > 0 && ` · ${sinMarcar} sin marcar`}
+            {[
+              `${conteo("PRESENTE")} presentes`,
+              `${conteo("FALTA")} faltas`,
+              conteo("TARDE") > 0 ? `${conteo("TARDE")} tarde` : null,
+              conteo("JUSTIFICADA") > 0 ? `${conteo("JUSTIFICADA")} justificadas` : null,
+              sinMarcar > 0 ? `${sinMarcar} sin marcar` : null,
+            ].filter(Boolean).join(" · ")}
           </span>
-          {guardado && <Insignia color="verde">Lista guardada</Insignia>}
+          <span role="status">{guardado && <Insignia color="verde">Lista guardada</Insignia>}</span>
           {editable && (
             <button disabled={cambios.length === 0 || accion.ocupado} onClick={guardar}>
               {accion.ocupado ? "Guardando…" : `Guardar lista${cambios.length ? ` (${cambios.length})` : ""}`}

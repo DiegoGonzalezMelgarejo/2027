@@ -16,7 +16,7 @@ export default function Catequistas() {
         <button onClick={() => setEditando("nuevo")}>Nuevo catequista</button>
       </Encabezado>
       <p className="tenue">Para que un catequista entre al sistema, créele un usuario en Usuarios. Los grupos se asignan en Grupos.</p>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       <div className="tarjeta">
         <table>
