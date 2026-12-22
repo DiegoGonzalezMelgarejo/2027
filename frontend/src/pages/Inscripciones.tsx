@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { useFiltro, useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Alumno, EstadoInscripcion, Grupo, Inscripcion } from "../types";
+import { Esperar, Formulario, useVolver } from "../components/Formulario";
 import { SelectorGrupo, SelectorSacramento, useGrupos } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, fecha, nulo, titulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, fecha, nulo, titulo, useAccion, useCargar,
 } from "../components/ui";
 import { NombreSacramento } from "../components/camino";
 import { PanelDocumentos } from "../components/PanelDocumentos";
@@ -25,13 +27,10 @@ export function InsigniaEstado({ estado }: { estado: EstadoInscripcion }) {
 export default function Inscripciones() {
   const { periodo } = usePeriodo();
   const grupos = useGrupos();
-  const [params, setParams] = useSearchParams();
-  const [sacramentoId, setSacramentoId] = useState<number | "">("");
-  const [grupoId, setGrupoId] = useState<number | "">("");
-  const [estado, setEstado] = useState<EstadoInscripcion | "">("");
-  const [texto, setTexto] = useState("");
-  const alumnoInicial = Number(params.get("alumnoId")) || null;
-  const [creando, setCreando] = useState(!!alumnoInicial);
+  const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
+  const [grupoId, setGrupoId] = useFiltroId("grupoId");
+  const [estado, setEstado] = useFiltro<EstadoInscripcion | "">("estado");
+  const [texto, setTexto] = useFiltro("q");
   const navegar = useNavigate();
 
   const lista = useCargar(
@@ -51,7 +50,7 @@ export default function Inscripciones() {
   return (
     <>
       <Encabezado titulo={`Inscripciones ${periodo?.nombre ?? ""}`}>
-        <button disabled={!periodo || cerrado} onClick={() => setCreando(true)}>Nueva inscripción</button>
+        {periodo && !cerrado && <Link className="boton" to="/inscripciones/nueva">Nueva inscripción</Link>}
       </Encabezado>
       <div className="filtros barra-filtros">
         <input type="search" placeholder="Buscar alumno…" value={texto} onChange={(e) => setTexto(e.target.value)} />
@@ -84,29 +83,16 @@ export default function Inscripciones() {
           </table>
         </div>
       )}
-      {creando && periodo && (
-        <FormInscripcion
-          periodoId={periodo.id}
-          grupos={grupos.datos}
-          alumnoId={alumnoInicial}
-          onCerrar={() => {
-            setCreando(false);
-            if (alumnoInicial) setParams({});
-          }}
-          onGuardado={(i) => navegar(`/inscripciones/${i.id}`, { state: { avisos: i.avisos } })}
-        />
-      )}
     </>
   );
 }
 
-function FormInscripcion({ periodoId, grupos, alumnoId, onCerrar, onGuardado }: {
-  periodoId: number;
-  grupos: Grupo[];
-  alumnoId: number | null;
-  onCerrar: () => void;
-  onGuardado: (i: Inscripcion) => void;
-}) {
+export function FormInscripcion() {
+  const { periodo } = usePeriodo();
+  const grupos = useGrupos();
+  const [params] = useSearchParams();
+  const alumnoId = Number(params.get("alumnoId")) || null;
+  const { volver, terminar } = useVolver("/inscripciones");
   const [alumno, setAlumno] = useState<Alumno | null>(null);
   const [q, setQ] = useState("");
   const [resultados, setResultados] = useState<Alumno[] | null>(null);
@@ -126,53 +112,51 @@ function FormInscripcion({ periodoId, grupos, alumnoId, onCerrar, onGuardado }: 
     ejecutar(async () => {
       if (!alumno) throw new Error("Elija el alumno");
       r = await api.post<Inscripcion>("/inscripciones", {
-        alumnoId: alumno.id, periodoId, sacramentoId, grupoId: grupoId || null, observaciones: nulo(observaciones),
+        alumnoId: alumno.id, periodoId: periodo?.id, sacramentoId, grupoId: grupoId || null, observaciones: nulo(observaciones),
       });
-    }).then((ok) => ok && onGuardado(r));
+    }).then((ok) => ok && terminar(`/inscripciones/${r.id}`, { avisos: r.avisos }));
   };
 
   return (
-    <Modal titulo="Nueva inscripción" onCerrar={onCerrar} ancho>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Inscribir">
-        <div className="columna-completa">
-          <Campo etiqueta="Alumno">
-            {alumno ? (
-              <div className="elegido">
-                <span><b>{alumno.apellidos}, {alumno.nombres}</b> {alumno.familia && <span className="tenue">· Familia {alumno.familia}</span>}</span>
-                <button type="button" className="btn-sec" onClick={() => setAlumno(null)}>Cambiar</button>
+    <Formulario titulo="Nueva inscripción" onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado} textoGuardar="Inscribir">
+      <div className="columna-completa">
+        <Campo etiqueta="Alumno">
+          {alumno ? (
+            <div className="elegido">
+              <span><b>{alumno.apellidos}, {alumno.nombres}</b> {alumno.familia && <span className="tenue">· Familia {alumno.familia}</span>}</span>
+              <button type="button" className="btn-sec" onClick={() => setAlumno(null)}>Cambiar</button>
+            </div>
+          ) : (
+            <div>
+              <div className="filtros">
+                <input placeholder="Nombre, apellido o documento" value={q} onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } }} />
+                <button type="button" className="btn-sec" onClick={buscar}>Buscar</button>
               </div>
-            ) : (
-              <div>
-                <div className="filtros">
-                  <input placeholder="Nombre, apellido o documento" value={q} autoFocus onChange={(e) => setQ(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } }} />
-                  <button type="button" className="btn-sec" onClick={buscar}>Buscar</button>
-                </div>
-                {resultados && (
-                  <ul className="resultados">
-                    {resultados.length === 0 && <li className="tenue">Sin resultados. Registre primero al alumno en <Link to="/alumnos">Alumnos</Link>.</li>}
-                    {resultados.map((a) => (
-                      <li key={a.id}>
-                        <button type="button" className="enlace" onClick={() => setAlumno(a)}>{a.apellidos}, {a.nombres}</button>
-                        <span className="tenue"> {a.documento ?? ""}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </Campo>
-        </div>
-        <Campo etiqueta="Sacramento"><SelectorSacramento valor={sacramentoId} onCambio={(v) => { setSacramentoId(v); setGrupoId(""); }} todos={false} /></Campo>
-        <Campo etiqueta="Grupo" ayuda="Puede asignarse después">
-          <SelectorGrupo grupos={grupos} valor={grupoId} onCambio={setGrupoId} sacramentoId={sacramentoId} textoVacio="Sin grupo por ahora" />
+              {resultados && (
+                <ul className="resultados">
+                  {resultados.length === 0 && <li className="tenue">Sin resultados. Registre primero al alumno en <Link to="/alumnos/nuevo">Nuevo alumno</Link>.</li>}
+                  {resultados.map((a) => (
+                    <li key={a.id}>
+                      <button type="button" className="enlace" onClick={() => setAlumno(a)}>{a.apellidos}, {a.nombres}</button>
+                      <span className="tenue"> {a.documento ?? ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </Campo>
-        <div className="columna-completa">
-          <Campo etiqueta="Observaciones"><input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></Campo>
-          <p className="tenue">Al inscribir se crean solos los documentos pendientes y un cargo por cada cuota de los conceptos de pago.</p>
-        </div>
-      </Formulario>
-    </Modal>
+      </div>
+      <Campo etiqueta="Sacramento"><SelectorSacramento valor={sacramentoId} onCambio={(v) => { setSacramentoId(v); setGrupoId(""); }} todos={false} /></Campo>
+      <Campo etiqueta="Grupo" ayuda="Puede asignarse después">
+        <SelectorGrupo grupos={grupos.datos} valor={grupoId} onCambio={setGrupoId} sacramentoId={sacramentoId} textoVacio="Sin grupo por ahora" />
+      </Campo>
+      <div className="columna-completa">
+        <Campo etiqueta="Observaciones"><input value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></Campo>
+        <p className="tenue">Al inscribir se crean solos los documentos pendientes y un cargo por cada cuota de los conceptos de pago.</p>
+      </div>
+    </Formulario>
   );
 }
 
@@ -190,10 +174,9 @@ export function DetalleInscripcion() {
     [ins.datos?.periodoId],
     [],
   );
-  const [pestana, setPestana] = useState<Pestana>("documentos");
+  const [pestana, setPestana] = useFiltro<Pestana>("pestana", "documentos");
   // Avisos que no bloquean (edad mínima, cupo del grupo) devueltos al inscribir o al cambiar de grupo.
   const [avisos, setAvisos] = useState<string[]>(() => (ubicacion.state as { avisos?: string[] } | null)?.avisos ?? []);
-  const [retirando, setRetirando] = useState(false);
   const accion = useAccion();
   const i = ins.datos;
   const periodoCerrado = periodos.find((p) => p.id === i?.periodoId)?.estado === "CERRADO";
@@ -216,7 +199,7 @@ export function DetalleInscripcion() {
         <>
           <Encabezado titulo={i.alumno}>
             <Link className="boton btn-sec" to={`/alumnos/${i.alumnoId}`}>Ficha del alumno</Link>
-            {editable && <button className="btn-peligro" onClick={() => setRetirando(true)}>Retirar</button>}
+            {editable && <Link className="boton btn-peligro" to={`/inscripciones/${i.id}/retirar`}>Retirar</Link>}
           </Encabezado>
           {avisos.length > 0 && <Aviso tipo="alerta">{avisos.map((a) => <div key={a}>{a}</div>)}</Aviso>}
           <div className="tarjeta">
@@ -250,37 +233,28 @@ export function DetalleInscripcion() {
           {pestana === "documentos" && <PanelDocumentos inscripcionId={i.id} editable={editable} />}
           {pestana === "pagos" && <PanelEstadoCuenta inscripcionId={i.id} editable={editable} />}
           {pestana === "aptitud" && <PanelAptitud inscripcionId={i.id} puedeForzar={puede("COORDINADOR") && editable} />}
-          {retirando && (
-            <FormRetiro
-              i={i}
-              onCerrar={() => setRetirando(false)}
-              onGuardado={(r) => {
-                setRetirando(false);
-                ins.setDatos(r);
-              }}
-            />
-          )}
         </>
       )}
     </>
   );
 }
 
-function FormRetiro({ i, onCerrar, onGuardado }: { i: Inscripcion; onCerrar: () => void; onGuardado: (r: Inscripcion) => void }) {
+export function RetirarInscripcion() {
+  const { id } = useParams();
+  const ins = useCargar<Inscripcion | null>(() => api.get<Inscripcion>(`/inscripciones/${id}`), [id], null);
+  return <Esperar carga={ins}>{(i) => <FormRetiro i={i} />}</Esperar>;
+}
+
+function FormRetiro({ i }: { i: Inscripcion }) {
+  const { volver, terminar } = useVolver(`/inscripciones/${i.id}`);
   const [motivo, setMotivo] = useState("");
   const { error, ocupado, ejecutar } = useAccion();
-  const guardar = () => {
-    let r: Inscripcion;
-    ejecutar(async () => {
-      r = await api.post<Inscripcion>(`/inscripciones/${i.id}/retiro`, { motivo: nulo(motivo) });
-    }).then((ok) => ok && onGuardado(r));
-  };
+  const guardar = () =>
+    ejecutar(() => api.post(`/inscripciones/${i.id}/retiro`, { motivo: nulo(motivo) })).then((ok) => ok && terminar());
   return (
-    <Modal titulo={`Retirar a ${i.alumno}`} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Retirar">
-        <p className="columna-completa">La inscripción queda como retirada; no se borra nada de su historial.</p>
-        <Campo etiqueta="Motivo"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={`Retirar a ${i.alumno}`} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado} textoGuardar="Retirar">
+      <p className="columna-completa">La inscripción queda como retirada; no se borra nada de su historial.</p>
+      <Campo etiqueta="Motivo"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>
+    </Formulario>
   );
 }

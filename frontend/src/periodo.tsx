@@ -10,6 +10,8 @@ interface PeriodoCtx {
   periodo: Periodo | null;
   elegir: (id: number) => void;
   recargar: () => Promise<void>;
+  /** false mientras se cargan por primera vez los periodos y sacramentos. */
+  listo: boolean;
 }
 
 const Ctx = createContext<PeriodoCtx | null>(null);
@@ -20,6 +22,8 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
   const [sacramentos, setSacramentos] = useState<Sacramento[]>([]);
   const [id, setId] = useState<number | null>(() => Number(localStorage.getItem(CLAVE)) || null);
 
+  const [listo, setListo] = useState(false);
+
   const recargar = useCallback(async () => {
     const [p, s] = await Promise.all([api.get<Periodo[]>("/periodos"), api.get<Sacramento[]>("/sacramentos")]);
     setPeriodos(p);
@@ -27,7 +31,7 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    recargar().catch(() => {});
+    recargar().catch(() => {}).finally(() => setListo(true));
   }, [recargar]);
 
   const elegir = useCallback((nuevo: number) => {
@@ -46,8 +50,8 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
   );
 
   const valor = useMemo(
-    () => ({ periodos, sacramentos, periodo, elegir, recargar }),
-    [periodos, sacramentos, periodo, elegir, recargar],
+    () => ({ periodos, sacramentos, periodo, elegir, recargar, listo }),
+    [periodos, sacramentos, periodo, elegir, recargar, listo],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

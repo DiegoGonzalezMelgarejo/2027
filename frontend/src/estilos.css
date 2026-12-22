@@ -296,21 +296,14 @@ td .chip .btn-icono { width: 24px; min-height: 24px; }
 .palotes path { stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
 .palotes.alerta { color: var(--coral); }
 
-/* ------------------------------------------------------------------ modal */
+/* ------------------------------------------------------------- formularios */
 
-.modal { margin: auto; width: calc(100% - 32px); max-width: 540px; max-height: calc(100dvh - 32px); padding: 0; border: none; border-radius: var(--r3); color: inherit; background: var(--tarjeta); box-shadow: 0 0 0 1px rgba(70, 72, 120, .06), 0 16px 48px rgba(70, 72, 120, .22); }
-.modal-ancho { max-width: 760px; }
-.modal::backdrop { background: rgba(70, 72, 120, .4); }
-.modal[open] { animation: subir .2s var(--salida); }
-@keyframes subir { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-.modal-cuerpo { padding: var(--e5); }
-.modal-titulo { display: flex; justify-content: space-between; align-items: center; margin: -6px -8px var(--e4) 0; }
-.modal-titulo h2 { margin: 0; }
+.formulario { max-width: 760px; }
 .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e4); margin-bottom: var(--e4); }
 .rejilla > .check, .columna-completa { grid-column: 1 / -1; }
 .columna-completa { min-width: 0; margin: 0; }
 .columna-completa p { margin: var(--e3) 0 0; }
-.pie-modal { display: flex; justify-content: flex-end; gap: var(--e2); }
+.pie-formulario { display: flex; justify-content: flex-end; gap: var(--e2); }
 .opciones { display: flex; flex-direction: column; }
 
 /* ----------------------------------------------------------------- login */
@@ -544,5 +537,4 @@ input.nota.invalida { background: var(--coral-velo); border-color: var(--coral);
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
-  .modal[open] { animation: none; }
 }

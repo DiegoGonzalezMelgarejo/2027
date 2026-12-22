@@ -72,7 +72,8 @@ export default function Layout() {
     if (anterior.current === pathname) return;
     anterior.current = pathname;
     window.scrollTo(0, 0);
-    contenido.current?.focus({ preventScroll: true });
+    // Un formulario ya puso el foco en su primer campo.
+    if (!contenido.current?.contains(document.activeElement)) contenido.current?.focus({ preventScroll: true });
   }, [pathname]);
   if (!sesion) return null;
 

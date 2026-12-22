@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
+import { useFiltro } from "../filtros";
 import type { Alumno, Familia, Inscripcion } from "../types";
+import { Esperar, Formulario, useVolver } from "../components/Formulario";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Modal, Vacio, fecha, nulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Vacio, fecha, nulo, useAccion, useCargar,
 } from "../components/ui";
 import { NombreSacramento } from "../components/camino";
 import { InsigniaEstado } from "./Inscripciones";
@@ -19,10 +21,9 @@ export function edad(nacimiento: string | null) {
 }
 
 export default function Alumnos() {
-  const [q, setQ] = useState("");
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useFiltro("q");
+  const [q, setQ] = useState(busqueda);
   const lista = useCargar(() => api.get<Alumno[]>("/alumnos", { q: busqueda }), [busqueda], []);
-  const [creando, setCreando] = useState(false);
   const navegar = useNavigate();
 
   return (
@@ -32,7 +33,7 @@ export default function Alumnos() {
           <input type="search" placeholder="Nombre, apellido o documento" value={q} onChange={(e) => setQ(e.target.value)} />
           <button type="submit" className="btn-sec">Buscar</button>
         </form>
-        <button onClick={() => setCreando(true)}>Nuevo alumno</button>
+        <Link className="boton" to="/alumnos/nuevo">Nuevo alumno</Link>
       </Encabezado>
       <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
@@ -55,13 +56,6 @@ export default function Alumnos() {
           </table>
         </div>
       )}
-      {creando && (
-        <FormAlumno
-          a={null}
-          onCerrar={() => setCreando(false)}
-          onGuardado={(nuevo) => navegar(`/alumnos/${nuevo.id}`)}
-        />
-      )}
     </>
   );
 }
@@ -70,7 +64,6 @@ export function FichaAlumno() {
   const { id } = useParams();
   const alumno = useCargar<Alumno | null>(() => api.get<Alumno>(`/alumnos/${id}`), [id], null);
   const historial = useCargar(() => api.get<Inscripcion[]>(`/alumnos/${id}/inscripciones`), [id], []);
-  const [editando, setEditando] = useState(false);
   const a = alumno.datos;
 
   return (
@@ -80,8 +73,8 @@ export function FichaAlumno() {
       {a && (
         <>
           <Encabezado titulo={`${a.nombres} ${a.apellidos}`}>
-            <button className="btn-sec" onClick={() => setEditando(true)}>Editar datos</button>
-            <Link className="boton" to={`/inscripciones?alumnoId=${a.id}`}>Inscribir</Link>
+            <Link className="boton btn-sec" to={`/alumnos/${a.id}/editar`}>Editar datos</Link>
+            <Link className="boton" to={`/inscripciones/nueva?alumnoId=${a.id}`}>Inscribir</Link>
           </Encabezado>
           <div className="tarjeta">
             <dl className="datos">
@@ -115,16 +108,6 @@ export function FichaAlumno() {
               </table>
             )}
           </div>
-          {editando && (
-            <FormAlumno
-              a={a}
-              onCerrar={() => setEditando(false)}
-              onGuardado={() => {
-                setEditando(false);
-                alumno.recargar();
-              }}
-            />
-          )}
         </>
       )}
     </>
@@ -168,12 +151,14 @@ export function BuscadorFamilia({ valor, nombre, onCambio }: {
   );
 }
 
-export function FormAlumno({ a, familiaFija, onCerrar, onGuardado }: {
-  a: Alumno | null;
-  familiaFija?: Familia;
-  onCerrar: () => void;
-  onGuardado: (a: Alumno) => void;
-}) {
+export function EditarAlumno() {
+  const { id } = useParams();
+  const alumno = useCargar<Alumno | null>(() => api.get<Alumno>(`/alumnos/${id}`), [id], null);
+  return <Esperar carga={alumno}>{(a) => <FormAlumno a={a} />}</Esperar>;
+}
+
+export function FormAlumno({ a, familiaFija }: { a?: Alumno; familiaFija?: Familia }) {
+  const { volver, terminar } = useVolver(familiaFija ? `/familias/${familiaFija.id}` : a ? `/alumnos/${a.id}` : "/alumnos");
   const [f, setF] = useState({
     nombres: a?.nombres ?? "",
     apellidos: a?.apellidos ?? familiaFija?.nombre ?? "",
@@ -204,31 +189,29 @@ export function FormAlumno({ a, familiaFija, onCerrar, onGuardado }: {
         parroquiaBautismo: nulo(f.parroquiaBautismo),
       };
       guardado = a ? await api.put<Alumno>(`/alumnos/${a.id}`, cuerpo) : await api.post<Alumno>("/alumnos", cuerpo);
-    }).then((ok) => ok && onGuardado(guardado));
+    }).then((ok) => ok && terminar(a || familiaFija ? undefined : `/alumnos/${guardado.id}`));
   };
 
   return (
-    <Modal titulo={a ? "Editar alumno" : "Nuevo alumno"} onCerrar={onCerrar} ancho>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Nombres"><input value={f.nombres} onChange={set("nombres")} required /></Campo>
-        <Campo etiqueta="Apellidos"><input value={f.apellidos} onChange={set("apellidos")} required /></Campo>
-        <Campo etiqueta="Documento de identidad"><input value={f.documento} onChange={set("documento")} /></Campo>
-        <Campo etiqueta="Fecha de nacimiento"><input type="date" value={f.fechaNacimiento} onChange={set("fechaNacimiento")} /></Campo>
-        <Campo etiqueta="Sexo">
-          <select value={f.sexo} onChange={set("sexo")}>
-            <option value="">—</option>
-            <option value="M">Masculino</option>
-            <option value="F">Femenino</option>
-          </select>
-        </Campo>
-        <Campo etiqueta="Colegio"><input value={f.colegio} onChange={set("colegio")} /></Campo>
-        <Campo etiqueta="Parroquia de bautismo"><input value={f.parroquiaBautismo} onChange={set("parroquiaBautismo")} /></Campo>
-        <Campo etiqueta="Familia" ayuda="Agrupa hermanos; el precio especial se asigna a la familia">
-          {familiaFija ? <span>{familiaFija.nombre}</span> : (
-            <BuscadorFamilia valor={familia.id} nombre={familia.nombre} onCambio={(id, nombre) => setFamilia({ id, nombre })} />
-          )}
-        </Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={a ? "Editar alumno" : "Nuevo alumno"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Nombres"><input value={f.nombres} onChange={set("nombres")} required /></Campo>
+      <Campo etiqueta="Apellidos"><input value={f.apellidos} onChange={set("apellidos")} required /></Campo>
+      <Campo etiqueta="Documento de identidad"><input value={f.documento} onChange={set("documento")} /></Campo>
+      <Campo etiqueta="Fecha de nacimiento"><input type="date" value={f.fechaNacimiento} onChange={set("fechaNacimiento")} /></Campo>
+      <Campo etiqueta="Sexo">
+        <select value={f.sexo} onChange={set("sexo")}>
+          <option value="">—</option>
+          <option value="M">Masculino</option>
+          <option value="F">Femenino</option>
+        </select>
+      </Campo>
+      <Campo etiqueta="Colegio"><input value={f.colegio} onChange={set("colegio")} /></Campo>
+      <Campo etiqueta="Parroquia de bautismo"><input value={f.parroquiaBautismo} onChange={set("parroquiaBautismo")} /></Campo>
+      <Campo etiqueta="Familia" ayuda="Agrupa hermanos; el precio especial se asigna a la familia">
+        {familiaFija ? <span>{familiaFija.nombre}</span> : (
+          <BuscadorFamilia valor={familia.id} nombre={familia.nombre} onCambio={(id, nombre) => setFamilia({ id, nombre })} />
+        )}
+      </Campo>
+    </Formulario>
   );
 }

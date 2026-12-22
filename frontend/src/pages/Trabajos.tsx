@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "../api";
 import { confirmarDescartar, useCambiosSinGuardar } from "../cambios";
+import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Nota, Trabajo } from "../types";
+import { Esperar, Formulario, encontrar, useVolver } from "../components/Formulario";
 import { SelectorGrupo, useGrupos } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, fecha, hoy, nulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, fecha, hoy, nulo, useAccion, useCargar,
 } from "../components/ui";
 
 interface Matriz {
@@ -45,9 +47,7 @@ function promedio(trabajos: Trabajo[], notas: (t: Trabajo) => number | null) {
 export default function Trabajos() {
   const { periodo } = usePeriodo();
   const grupos = useGrupos();
-  const [params] = useSearchParams();
-  const [grupoId, setGrupoId] = useState<number | "">(Number(params.get("grupoId")) || "");
-  const [editando, setEditando] = useState<Trabajo | "nuevo" | null>(null);
+  const [grupoId, setGrupoId] = useFiltroId("grupoId");
   const cerrado = periodo?.estado === "CERRADO";
 
   const matriz = useCargar<Matriz>(
@@ -113,7 +113,7 @@ export default function Trabajos() {
     <>
       <Encabezado titulo="Trabajos y notas">
         <SelectorGrupo grupos={grupos.datos} valor={grupoId} onCambio={(g) => confirmarDescartar() && setGrupoId(g)} autoElegir />
-        {grupoId && !cerrado && <button onClick={() => confirmarDescartar() && setEditando("nuevo")}>Nuevo trabajo</button>}
+        {grupoId && !cerrado && <Link className="boton" to={`/trabajos/nuevo?grupoId=${grupoId}`}>Nuevo trabajo</Link>}
       </Encabezado>
       <p className="tenue">
         Notas de 0 a 5 con un decimal. Para ser apto el promedio debe ser al menos {minima}. Un trabajo obligatorio sin nota cuenta como 0
@@ -132,7 +132,7 @@ export default function Trabajos() {
                 <th>Alumno</th>
                 {trabajos.map((t) => (
                   <th key={t.id} className="col-trabajo">
-                    <button className="enlace" onClick={() => !cerrado && confirmarDescartar() && setEditando(t)} title={t.descripcion ?? ""}>{t.titulo}</button>
+                    {cerrado ? t.titulo : <Link to={`/trabajos/${t.id}/editar?grupoId=${grupoId}`} title={t.descripcion ?? undefined}>{t.titulo}</Link>}
                     <div className="tenue">{t.fechaEntrega ? fecha(t.fechaEntrega) : "Sin fecha"}{!t.obligatorio && " · opcional"}</div>
                   </th>
                 ))}
@@ -188,23 +188,22 @@ export default function Trabajos() {
           </div>
         </div>
       )}
-
-      {editando && grupoId && (
-        <FormTrabajo
-          grupoId={grupoId}
-          t={editando === "nuevo" ? null : editando}
-          onCerrar={() => setEditando(null)}
-          onGuardado={() => {
-            setEditando(null);
-            matriz.recargar();
-          }}
-        />
-      )}
     </>
   );
 }
 
-function FormTrabajo({ grupoId, t, onCerrar, onGuardado }: { grupoId: number; t: Trabajo | null; onCerrar: () => void; onGuardado: () => void }) {
+export function EditarTrabajo() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const grupoId = params.get("grupoId");
+  const trabajo = useCargar<Trabajo | null>(async () => encontrar(await api.get<Trabajo[]>(`/grupos/${grupoId}/trabajos`), id), [grupoId, id], null);
+  return <Esperar carga={trabajo}>{(t) => <FormTrabajo t={t} />}</Esperar>;
+}
+
+export function FormTrabajo({ t }: { t?: Trabajo }) {
+  const [params] = useSearchParams();
+  const grupoId = params.get("grupoId");
+  const { volver, terminar } = useVolver(`/trabajos?grupoId=${grupoId}`);
   const [f, setF] = useState({
     titulo: t?.titulo ?? "",
     descripcion: t?.descripcion ?? "",
@@ -217,17 +216,15 @@ function FormTrabajo({ grupoId, t, onCerrar, onGuardado }: { grupoId: number; t:
       const cuerpo = { titulo: f.titulo, descripcion: nulo(f.descripcion), fechaEntrega: nulo(f.fechaEntrega), obligatorio: f.obligatorio };
       if (t) await api.put(`/grupos/${grupoId}/trabajos/${t.id}`, cuerpo);
       else await api.post(`/grupos/${grupoId}/trabajos`, cuerpo);
-    }).then((ok) => ok && onGuardado());
+    }).then((ok) => ok && terminar());
   return (
-    <Modal titulo={t ? "Editar trabajo" : "Nuevo trabajo"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Título"><input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} required /></Campo>
-        <Campo etiqueta="Fecha de entrega"><input type="date" value={f.fechaEntrega} onChange={(e) => setF({ ...f, fechaEntrega: e.target.value })} /></Campo>
-        <div className="columna-completa">
-          <Campo etiqueta="Descripción"><input value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></Campo>
-          <label className="check"><input type="checkbox" checked={f.obligatorio} onChange={(e) => setF({ ...f, obligatorio: e.target.checked })} /> Obligatorio (cuenta para el promedio)</label>
-        </div>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={t ? "Editar trabajo" : "Nuevo trabajo"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Título"><input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} required /></Campo>
+      <Campo etiqueta="Fecha de entrega"><input type="date" value={f.fechaEntrega} onChange={(e) => setF({ ...f, fechaEntrega: e.target.value })} /></Campo>
+      <div className="columna-completa">
+        <Campo etiqueta="Descripción"><input value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></Campo>
+        <label className="check"><input type="checkbox" checked={f.obligatorio} onChange={(e) => setF({ ...f, obligatorio: e.target.checked })} /> Obligatorio (cuenta para el promedio)</label>
+      </div>
+    </Formulario>
   );
 }

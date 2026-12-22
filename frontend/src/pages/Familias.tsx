@@ -3,18 +3,19 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { useFiltro } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Alumno, ConceptoPago, Familia, PrecioEspecial, Representante } from "../types";
+import { Esperar, Formulario, encontrar, useVolver } from "../components/Formulario";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Modal, Vacio, dinero, fecha, nulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Vacio, dinero, fecha, nulo, useAccion, useCargar,
 } from "../components/ui";
 import { FormAlumno, edad } from "./Alumnos";
 
 export default function Familias() {
-  const [q, setQ] = useState("");
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useFiltro("q");
+  const [q, setQ] = useState(busqueda);
   const lista = useCargar(() => api.get<Familia[]>("/familias", { q: busqueda }), [busqueda], []);
-  const [creando, setCreando] = useState(false);
   const navegar = useNavigate();
 
   return (
@@ -24,7 +25,7 @@ export default function Familias() {
           <input type="search" placeholder="Nombre de la familia" value={q} onChange={(e) => setQ(e.target.value)} />
           <button type="submit" className="btn-sec">Buscar</button>
         </form>
-        <button onClick={() => setCreando(true)}>Nueva familia</button>
+        <Link className="boton" to="/familias/nueva">Nueva familia</Link>
       </Encabezado>
       <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
@@ -45,9 +46,6 @@ export default function Familias() {
           </table>
         </div>
       )}
-      {creando && (
-        <FormFamilia f={null} onCerrar={() => setCreando(false)} onGuardado={(nueva) => navegar(`/familias/${nueva.id}`)} />
-      )}
     </>
   );
 }
@@ -55,17 +53,11 @@ export default function Familias() {
 export function FichaFamilia() {
   const { id } = useParams();
   const { puede } = useAuth();
-  const { periodo, sacramentos } = usePeriodo();
+  const { periodo } = usePeriodo();
   const familia = useCargar<Familia | null>(() => api.get<Familia>(`/familias/${id}`), [id], null);
   const alumnos = useCargar(() => api.get<Alumno[]>("/alumnos", { familiaId: id }), [id], []);
   const reps = useCargar(() => api.get<Representante[]>(`/familias/${id}/representantes`), [id], []);
   const precios = useCargar(() => api.get<PrecioEspecial[]>(`/familias/${id}/precios-especiales`), [id], []);
-  const conceptos = useCargar(
-    () => (periodo ? api.get<ConceptoPago[]>(`/periodos/${periodo.id}/conceptos-pago`) : Promise.resolve([])),
-    [periodo?.id],
-    [],
-  );
-  const [modal, setModal] = useState<"familia" | "alumno" | "precio" | Representante | "rep" | null>(null);
   const accion = useAccion();
   const f = familia.datos;
   const esCoordinador = puede("COORDINADOR");
@@ -78,8 +70,6 @@ export function FichaFamilia() {
     });
   };
 
-  const nombreSac = (sid: number) => sacramentos.find((s) => s.id === sid)?.nombre ?? "";
-
   return (
     <>
       <Link className="volver" to="/familias"><ArrowLeft size={16} aria-hidden="true" />Familias</Link>
@@ -87,7 +77,7 @@ export function FichaFamilia() {
       {f && (
         <>
           <Encabezado titulo={`Familia ${f.nombre}`}>
-            <button className="btn-sec" onClick={() => setModal("familia")}>Editar datos</button>
+            <Link className="boton btn-sec" to={`/familias/${id}/editar`}>Editar datos</Link>
           </Encabezado>
           <div className="tarjeta">
             <dl className="datos">
@@ -100,7 +90,7 @@ export function FichaFamilia() {
             <div className="tarjeta">
               <div className="tarjeta-titulo">
                 <h2>Alumnos</h2>
-                <button className="btn-sec" onClick={() => setModal("alumno")}>Agregar alumno</button>
+                <Link className="boton btn-sec" to={`/familias/${id}/alumnos/nuevo`}>Agregar alumno</Link>
               </div>
               {alumnos.datos.length === 0 ? <Vacio>Sin alumnos.</Vacio> : (
                 <ul className="lista-simple">
@@ -117,7 +107,7 @@ export function FichaFamilia() {
             <div className="tarjeta">
               <div className="tarjeta-titulo">
                 <h2>Representantes</h2>
-                <button className="btn-sec" onClick={() => setModal("rep")}>Agregar</button>
+                <Link className="boton btn-sec" to={`/familias/${id}/representantes/nuevo`} aria-label="Agregar representante">Agregar</Link>
               </div>
               {reps.datos.length === 0 ? <Vacio>Sin representantes.</Vacio> : (
                 <ul className="lista-simple">
@@ -125,7 +115,7 @@ export function FichaFamilia() {
                     <li key={r.id}>
                       <b>{r.nombres}</b>{r.parentesco && <span className="tenue"> ({r.parentesco})</span>}
                       <div className="tenue">{[r.telefono, r.correo].filter(Boolean).join(" · ") || "Sin contacto"}</div>
-                      <button className="enlace" onClick={() => setModal(r)}>Editar</button>
+                      <Link to={`/familias/${id}/representantes/${r.id}/editar`} aria-label={`Editar a ${r.nombres}`}>Editar</Link>
                     </li>
                   ))}
                 </ul>
@@ -136,8 +126,8 @@ export function FichaFamilia() {
           <div className="tarjeta">
             <div className="tarjeta-titulo">
               <h2>Precio especial</h2>
-              {esCoordinador && (
-                <button className="btn-sec" disabled={periodo?.estado === "CERRADO"} onClick={() => setModal("precio")}>Asignar precio especial</button>
+              {esCoordinador && periodo?.estado !== "CERRADO" && (
+                <Link className="boton btn-sec" to={`/familias/${id}/precios-especiales/nuevo`}>Asignar precio especial</Link>
               )}
             </div>
             <p className="tenue">
@@ -162,37 +152,38 @@ export function FichaFamilia() {
               </table>
             )}
           </div>
-
-          {modal === "familia" && (
-            <FormFamilia f={f} onCerrar={() => setModal(null)} onGuardado={() => { setModal(null); familia.recargar(); }} />
-          )}
-          {modal === "alumno" && (
-            <FormAlumno a={null} familiaFija={f} onCerrar={() => setModal(null)} onGuardado={() => { setModal(null); alumnos.recargar(); }} />
-          )}
-          {(modal === "rep" || (modal && typeof modal === "object")) && (
-            <FormRepresentante
-              familiaId={f.id}
-              r={modal === "rep" ? null : (modal as Representante)}
-              onCerrar={() => setModal(null)}
-              onGuardado={() => { setModal(null); reps.recargar(); }}
-            />
-          )}
-          {modal === "precio" && (
-            <FormPrecio
-              familiaId={f.id}
-              conceptos={conceptos.datos}
-              nombreSac={nombreSac}
-              onCerrar={() => setModal(null)}
-              onGuardado={() => { setModal(null); precios.recargar(); }}
-            />
-          )}
         </>
       )}
     </>
   );
 }
 
-function FormFamilia({ f, onCerrar, onGuardado }: { f: Familia | null; onCerrar: () => void; onGuardado: (f: Familia) => void }) {
+/** Carga la familia de la dirección. */
+function useFamilia() {
+  const { id } = useParams();
+  return useCargar<Familia | null>(() => api.get<Familia>(`/familias/${id}`), [id], null);
+}
+
+export function EditarFamilia() {
+  return <Esperar carga={useFamilia()}>{(f) => <FormFamilia f={f} />}</Esperar>;
+}
+
+export function NuevoAlumnoDeFamilia() {
+  return <Esperar carga={useFamilia()}>{(f) => <FormAlumno familiaFija={f} />}</Esperar>;
+}
+
+export function EditarRepresentante() {
+  const { id, representanteId } = useParams();
+  const rep = useCargar<Representante | null>(
+    async () => encontrar(await api.get<Representante[]>(`/familias/${id}/representantes`), representanteId),
+    [id, representanteId],
+    null,
+  );
+  return <Esperar carga={rep}>{(r) => <FormRepresentante r={r} />}</Esperar>;
+}
+
+export function FormFamilia({ f }: { f?: Familia }) {
+  const { volver, terminar } = useVolver(f ? `/familias/${f.id}` : "/familias");
   const [nombre, setNombre] = useState(f?.nombre ?? "");
   const [direccion, setDireccion] = useState(f?.direccion ?? "");
   const [telefono, setTelefono] = useState(f?.telefono ?? "");
@@ -203,21 +194,21 @@ function FormFamilia({ f, onCerrar, onGuardado }: { f: Familia | null; onCerrar:
     ejecutar(async () => {
       const cuerpo = { nombre, direccion: nulo(direccion), telefono: nulo(telefono) };
       r = f ? await api.put<Familia>(`/familias/${f.id}`, cuerpo) : await api.post<Familia>("/familias", cuerpo);
-    }).then((ok) => ok && onGuardado(r));
+    }).then((ok) => ok && terminar(f ? undefined : `/familias/${r.id}`));
   };
 
   return (
-    <Modal titulo={f ? "Editar familia" : "Nueva familia"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Nombre de la familia"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required placeholder="Pérez Gómez" /></Campo>
-        <Campo etiqueta="Dirección"><input value={direccion} onChange={(e) => setDireccion(e.target.value)} /></Campo>
-        <Campo etiqueta="Teléfono"><input value={telefono} onChange={(e) => setTelefono(e.target.value)} /></Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={f ? "Editar familia" : "Nueva familia"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Nombre de la familia"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required placeholder="Pérez Gómez" /></Campo>
+      <Campo etiqueta="Dirección"><input value={direccion} onChange={(e) => setDireccion(e.target.value)} /></Campo>
+      <Campo etiqueta="Teléfono"><input value={telefono} onChange={(e) => setTelefono(e.target.value)} /></Campo>
+    </Formulario>
   );
 }
 
-function FormRepresentante({ familiaId, r, onCerrar, onGuardado }: { familiaId: number; r: Representante | null; onCerrar: () => void; onGuardado: () => void }) {
+export function FormRepresentante({ r }: { r?: Representante }) {
+  const { id: familiaId } = useParams();
+  const { volver, terminar } = useVolver(`/familias/${familiaId}`);
   const [f, setF] = useState({ nombres: r?.nombres ?? "", parentesco: r?.parentesco ?? "", telefono: r?.telefono ?? "", correo: r?.correo ?? "" });
   const { error, ocupado, ejecutar } = useAccion();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -227,27 +218,29 @@ function FormRepresentante({ familiaId, r, onCerrar, onGuardado }: { familiaId: 
       const cuerpo = { nombres: f.nombres, parentesco: nulo(f.parentesco), telefono: nulo(f.telefono), correo: nulo(f.correo) };
       if (r) await api.put(`/familias/${familiaId}/representantes/${r.id}`, cuerpo);
       else await api.post(`/familias/${familiaId}/representantes`, cuerpo);
-    }).then((ok) => ok && onGuardado());
+    }).then((ok) => ok && terminar());
 
   return (
-    <Modal titulo={r ? "Editar representante" : "Nuevo representante"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Nombres"><input value={f.nombres} onChange={set("nombres")} required /></Campo>
-        <Campo etiqueta="Parentesco"><input value={f.parentesco} onChange={set("parentesco")} placeholder="Madre, padre, abuela…" /></Campo>
-        <Campo etiqueta="Teléfono"><input value={f.telefono} onChange={set("telefono")} /></Campo>
-        <Campo etiqueta="Correo"><input type="email" value={f.correo} onChange={set("correo")} /></Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={r ? "Editar representante" : "Nuevo representante"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Nombres"><input value={f.nombres} onChange={set("nombres")} required /></Campo>
+      <Campo etiqueta="Parentesco"><input value={f.parentesco} onChange={set("parentesco")} placeholder="Madre, padre, abuela…" /></Campo>
+      <Campo etiqueta="Teléfono"><input value={f.telefono} onChange={set("telefono")} /></Campo>
+      <Campo etiqueta="Correo"><input type="email" value={f.correo} onChange={set("correo")} /></Campo>
+    </Formulario>
   );
 }
 
-function FormPrecio({ familiaId, conceptos, nombreSac, onCerrar, onGuardado }: {
-  familiaId: number;
-  conceptos: ConceptoPago[];
-  nombreSac: (id: number) => string;
-  onCerrar: () => void;
-  onGuardado: () => void;
-}) {
+export function FormPrecio() {
+  const { id: familiaId } = useParams();
+  const { periodo, sacramentos } = usePeriodo();
+  const { volver, terminar } = useVolver(`/familias/${familiaId}`);
+  const lista = useCargar(
+    () => (periodo ? api.get<ConceptoPago[]>(`/periodos/${periodo.id}/conceptos-pago`) : Promise.resolve([])),
+    [periodo?.id],
+    [],
+  );
+  const conceptos = lista.datos;
+  const nombreSac = (id: number) => sacramentos.find((s) => s.id === id)?.nombre ?? "";
   const [conceptoId, setConceptoId] = useState("");
   const [monto, setMonto] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -257,24 +250,22 @@ function FormPrecio({ familiaId, conceptos, nombreSac, onCerrar, onGuardado }: {
   const guardar = () =>
     ejecutar(() =>
       api.post(`/familias/${familiaId}/precios-especiales`, { conceptoPagoId: Number(conceptoId), montoTotal: Number(monto), motivo: nulo(motivo) }),
-    ).then((ok) => ok && onGuardado());
+    ).then((ok) => ok && terminar());
 
   return (
-    <Modal titulo="Asignar precio especial" onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Asignar">
-        <Campo etiqueta="Concepto de pago">
-          <select value={conceptoId} onChange={(e) => setConceptoId(e.target.value)} required>
-            <option value="">Elija…</option>
-            {conceptos.map((c) => (
-              <option key={c.id} value={c.id}>{nombreSac(c.sacramentoId)} · {c.nombre} ({dinero(c.montoTotal)})</option>
-            ))}
-          </select>
-        </Campo>
-        <Campo etiqueta="Monto por alumno" ayuda={concepto ? `Normal: ${dinero(concepto.montoTotal)} en ${concepto.numeroCuotas} cuota(s). Use 0 para exonerar.` : undefined}>
-          <input type="number" min={0} step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} required />
-        </Campo>
-        <Campo etiqueta="Motivo"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Tres hermanos inscritos" /></Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo="Asignar precio especial" onGuardar={guardar} onVolver={volver} error={error ?? lista.error} ocupado={ocupado} textoGuardar="Asignar">
+      <Campo etiqueta="Concepto de pago">
+        <select value={conceptoId} onChange={(e) => setConceptoId(e.target.value)} required>
+          <option value="">Elija…</option>
+          {conceptos.map((c) => (
+            <option key={c.id} value={c.id}>{nombreSac(c.sacramentoId)} · {c.nombre} ({dinero(c.montoTotal)})</option>
+          ))}
+        </select>
+      </Campo>
+      <Campo etiqueta="Monto por alumno" ayuda={concepto ? `Normal: ${dinero(concepto.montoTotal)} en ${concepto.numeroCuotas} cuota(s). Use 0 para exonerar.` : undefined}>
+        <input type="number" min={0} step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} required />
+      </Campo>
+      <Campo etiqueta="Motivo"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Tres hermanos inscritos" /></Campo>
+    </Formulario>
   );
 }

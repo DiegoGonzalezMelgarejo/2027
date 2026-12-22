@@ -1,27 +1,23 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { useFiltro, useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Aptitud as AptitudT } from "../types";
 import { SelectorGrupo, SelectorSacramento, useGrupos } from "../components/selectores";
 import { Camino, Palotes } from "../components/camino";
-import { FormForzar } from "../components/PanelAptitud";
 import { Aviso, Cargando, Encabezado, Insignia, Vacio, useCargar } from "../components/ui";
 
-const FILTROS = ["todos", "aptos", "no-aptos", "alerta"] as const;
-type Filtro = (typeof FILTROS)[number];
+type Filtro = "todos" | "aptos" | "no-aptos" | "alerta";
 
 export default function Aptitud() {
   const { periodo } = usePeriodo();
   const { puede, sesion } = useAuth();
   const esCatequista = sesion?.rol === "CATEQUISTA";
   const grupos = useGrupos();
-  const [params] = useSearchParams();
-  const [sacramentoId, setSacramentoId] = useState<number | "">("");
-  const [grupoId, setGrupoId] = useState<number | "">("");
-  const [filtro, setFiltro] = useState<Filtro>(() => FILTROS.find((f) => f === params.get("filtro")) ?? "todos");
-  const [forzando, setForzando] = useState<AptitudT | null>(null);
+  const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
+  const [grupoId, setGrupoId] = useFiltroId("grupoId");
+  const [filtro, setFiltro] = useFiltro<Filtro>("filtro", "todos");
 
   // El catequista solo puede consultar un grupo suyo a la vez.
   const listo = !!periodo && (!esCatequista || !!grupoId);
@@ -77,7 +73,7 @@ export default function Aptitud() {
                     {a.aptitudForzada != null && <span className="tenue" title={a.motivoForzado ?? ""}> (manual)</span>}
                   </td>
                   <td className="derecha botones">
-                    {puedeForzar && <button className="btn-sec" onClick={() => setForzando(a)}>Cambiar</button>}
+                    {puedeForzar && <Link className="boton btn-sec" to={`/aptitud/${a.inscripcionId}/cambiar`}>Cambiar</Link>}
                     {verInscripcion && <Link to={`/inscripciones/${a.inscripcionId}`}>Detalle</Link>}
                   </td>
                 </tr>
@@ -85,16 +81,6 @@ export default function Aptitud() {
             </tbody>
           </table>
         </div>
-      )}
-      {forzando && (
-        <FormForzar
-          a={forzando}
-          onCerrar={() => setForzando(null)}
-          onGuardado={(r) => {
-            setForzando(null);
-            rep.setDatos(rep.datos.map((x) => (x.inscripcionId === r.inscripcionId ? r : x)));
-          }}
-        />
       )}
     </>
   );

@@ -1,17 +1,19 @@
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { api } from "../api";
+import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { ConceptoPago } from "../types";
 import { NombreSacramento } from "../components/camino";
+import { Formulario, useVolver } from "../components/Formulario";
 import { SelectorSacramento } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, dinero, fecha, nulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, dinero, fecha, nulo, useAccion, useCargar,
 } from "../components/ui";
 
 export default function Conceptos() {
   const { periodo, sacramentos } = usePeriodo();
-  const [sacramentoId, setSacramentoId] = useState<number | "">("");
-  const [creando, setCreando] = useState(false);
+  const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
   const lista = useCargar(
     () => (periodo ? api.get<ConceptoPago[]>(`/periodos/${periodo.id}/conceptos-pago`, { sacramentoId }) : Promise.resolve([])),
     [periodo?.id, sacramentoId],
@@ -23,7 +25,7 @@ export default function Conceptos() {
     <>
       <Encabezado titulo="Conceptos de pago">
         <SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} />
-        <button disabled={!periodo || periodo.estado === "CERRADO"} onClick={() => setCreando(true)}>Nuevo concepto</button>
+        {periodo && periodo.estado !== "CERRADO" && <Link className="boton" to={`/conceptos/nuevo?sacramentoId=${sacramentoId}`}>Nuevo concepto</Link>}
       </Encabezado>
       <p className="tenue">
         Lo que se cobra a cada alumno en {periodo?.nombre}. Cada concepto se divide en 1 o más cuotas; al inscribir se crea un cargo por cuota.
@@ -56,18 +58,6 @@ export default function Conceptos() {
           </div>
         ))}
       </div>
-      {creando && periodo && (
-        <FormConcepto
-          periodoId={periodo.id}
-          periodoAbierto={periodo.estado === "ABIERTO"}
-          sacramentoInicial={sacramentoId}
-          onCerrar={() => setCreando(false)}
-          onGuardado={() => {
-            setCreando(false);
-            lista.recargar();
-          }}
-        />
-      )}
     </>
   );
 }
@@ -93,14 +83,12 @@ function repartir(total: number, n: number, primerVencimiento: string): CuotaFor
   });
 }
 
-function FormConcepto({ periodoId, periodoAbierto, sacramentoInicial, onCerrar, onGuardado }: {
-  periodoId: number;
-  periodoAbierto: boolean;
-  sacramentoInicial: number | "";
-  onCerrar: () => void;
-  onGuardado: () => void;
-}) {
-  const [sacramentoId, setSacramentoId] = useState<number | "">(sacramentoInicial);
+export function FormConcepto() {
+  const { periodo } = usePeriodo();
+  const periodoAbierto = periodo?.estado === "ABIERTO";
+  const { volver, terminar } = useVolver("/conceptos");
+  const [params] = useSearchParams();
+  const [sacramentoId, setSacramentoId] = useState<number | "">(Number(params.get("sacramentoId")) || "");
   const [nombre, setNombre] = useState("");
   const [total, setTotal] = useState("");
   const [n, setN] = useState("1");
@@ -127,7 +115,7 @@ function FormConcepto({ periodoId, periodoAbierto, sacramentoInicial, onCerrar, 
     }
     ejecutar(() =>
       api.post("/conceptos-pago", {
-        periodoId,
+        periodoId: periodo?.id,
         sacramentoId,
         nombre,
         montoTotal: Number(total),
@@ -137,60 +125,58 @@ function FormConcepto({ periodoId, periodoAbierto, sacramentoInicial, onCerrar, 
         cuotas: personalizar ? cuotas.map((q) => ({ monto: Number(q.monto), fechaVencimiento: nulo(q.fechaVencimiento) })) : null,
         aplicarAInscritos: periodoAbierto && aplicar,
       }),
-    ).then((ok) => ok && onGuardado());
+    ).then((ok) => ok && terminar());
   };
 
   return (
-    <Modal titulo="Nuevo concepto de pago" onCerrar={onCerrar} ancho>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Sacramento"><SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} todos={false} /></Campo>
-        <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required placeholder="Inscripción, Material, Retiro…" /></Campo>
-        <Campo etiqueta="Monto total por alumno"><input type="number" min={0} step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} required /></Campo>
-        <Campo etiqueta="Número de cuotas">
-          <input type="number" min={1} max={24} value={personalizar ? cuotas.length : n} disabled={personalizar} onChange={(e) => setN(e.target.value)} required />
-        </Campo>
-        <Campo etiqueta="Primer vencimiento" ayuda="Las demás cuotas vencen cada mes">
-          <input type="date" value={primer} disabled={personalizar} onChange={(e) => setPrimer(e.target.value)} />
-        </Campo>
-        <div className="columna-completa">
-          <label className="check"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio para ser apto</label>
-          {periodoAbierto && (
-            <label className="check"><input type="checkbox" checked={aplicar} onChange={(e) => setAplicar(e.target.checked)} /> Cobrarlo también a los alumnos ya inscritos</label>
-          )}
-          <label className="check"><input type="checkbox" checked={personalizar} onChange={(e) => activarPersonalizar(e.target.checked)} /> Ajustar monto y fecha de cada cuota</label>
-        </div>
-        <div className="columna-completa">
-          <table className="compacta">
-            <thead><tr><th>Cuota</th><th>Monto</th><th>Vence</th>{personalizar && <th></th>}</tr></thead>
-            <tbody>
-              {vista.map((q, i) => (
-                <tr key={i}>
-                  <td>{i + 1}</td>
-                  <td>
-                    {personalizar ? (
-                      <input type="number" step="0.01" min={0} value={q.monto}
-                        onChange={(e) => setCuotas(cuotas.map((c, j) => (j === i ? { ...c, monto: e.target.value } : c)))} />
-                    ) : dinero(Number(q.monto))}
-                  </td>
-                  <td>
-                    {personalizar ? (
-                      <input type="date" value={q.fechaVencimiento}
-                        onChange={(e) => setCuotas(cuotas.map((c, j) => (j === i ? { ...c, fechaVencimiento: e.target.value } : c)))} />
-                    ) : fecha(q.fechaVencimiento)}
-                  </td>
-                  {personalizar && (
-                    <td>{cuotas.length > 1 && <button type="button" className="btn-icono" aria-label={`Quitar la cuota ${i + 1}`} onClick={() => setCuotas(cuotas.filter((_, j) => j !== i))}>×</button>}</td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-            <tfoot><tr><td>Suma</td><td colSpan={personalizar ? 3 : 2}><b>{dinero(suma)}</b></td></tr></tfoot>
-          </table>
-          {personalizar && cuotas.length < 24 && (
-            <button type="button" className="btn-sec" onClick={() => setCuotas([...cuotas, { monto: "0", fechaVencimiento: "" }])}>Agregar cuota</button>
-          )}
-        </div>
-      </Formulario>
-    </Modal>
+    <Formulario titulo="Nuevo concepto de pago" onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Sacramento"><SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} todos={false} /></Campo>
+      <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required placeholder="Inscripción, Material, Retiro…" /></Campo>
+      <Campo etiqueta="Monto total por alumno"><input type="number" min={0} step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} required /></Campo>
+      <Campo etiqueta="Número de cuotas">
+        <input type="number" min={1} max={24} value={personalizar ? cuotas.length : n} disabled={personalizar} onChange={(e) => setN(e.target.value)} required />
+      </Campo>
+      <Campo etiqueta="Primer vencimiento" ayuda="Las demás cuotas vencen cada mes">
+        <input type="date" value={primer} disabled={personalizar} onChange={(e) => setPrimer(e.target.value)} />
+      </Campo>
+      <div className="columna-completa">
+        <label className="check"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio para ser apto</label>
+        {periodoAbierto && (
+          <label className="check"><input type="checkbox" checked={aplicar} onChange={(e) => setAplicar(e.target.checked)} /> Cobrarlo también a los alumnos ya inscritos</label>
+        )}
+        <label className="check"><input type="checkbox" checked={personalizar} onChange={(e) => activarPersonalizar(e.target.checked)} /> Ajustar monto y fecha de cada cuota</label>
+      </div>
+      <div className="columna-completa">
+        <table className="compacta">
+          <thead><tr><th>Cuota</th><th>Monto</th><th>Vence</th>{personalizar && <th></th>}</tr></thead>
+          <tbody>
+            {vista.map((q, i) => (
+              <tr key={i}>
+                <td>{i + 1}</td>
+                <td>
+                  {personalizar ? (
+                    <input type="number" step="0.01" min={0} value={q.monto}
+                      onChange={(e) => setCuotas(cuotas.map((c, j) => (j === i ? { ...c, monto: e.target.value } : c)))} />
+                  ) : dinero(Number(q.monto))}
+                </td>
+                <td>
+                  {personalizar ? (
+                    <input type="date" value={q.fechaVencimiento}
+                      onChange={(e) => setCuotas(cuotas.map((c, j) => (j === i ? { ...c, fechaVencimiento: e.target.value } : c)))} />
+                  ) : fecha(q.fechaVencimiento)}
+                </td>
+                {personalizar && (
+                  <td>{cuotas.length > 1 && <button type="button" className="btn-icono" aria-label={`Quitar la cuota ${i + 1}`} onClick={() => setCuotas(cuotas.filter((_, j) => j !== i))}>×</button>}</td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr><td>Suma</td><td colSpan={personalizar ? 3 : 2}><b>{dinero(suma)}</b></td></tr></tfoot>
+        </table>
+        {personalizar && cuotas.length < 24 && (
+          <button type="button" className="btn-sec" onClick={() => setCuotas([...cuotas, { monto: "0", fechaVencimiento: "" }])}>Agregar cuota</button>
+        )}
+      </div>
+    </Formulario>
   );
 }

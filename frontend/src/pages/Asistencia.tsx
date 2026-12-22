@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api } from "../api";
 import { confirmarDescartar, useCambiosSinGuardar } from "../cambios";
+import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
+import { dejarRecado, useRecado } from "../recado";
 import type { Aptitud, AsistenciaFila, EstadoAsistencia, Sesion, TipoSesion } from "../types";
+import { Formulario, useVolver } from "../components/Formulario";
 import { SelectorGrupo, useGrupos } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, fecha, hoy, nulo, titulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, fecha, hoy, nulo, titulo, useAccion, useCargar,
 } from "../components/ui";
 
 const MARCAS: { estado: EstadoAsistencia; corto: string; clase: string }[] = [
@@ -19,10 +22,9 @@ const MARCAS: { estado: EstadoAsistencia; corto: string; clase: string }[] = [
 export default function Asistencia() {
   const { periodo } = usePeriodo();
   const grupos = useGrupos();
-  const [params] = useSearchParams();
-  const [grupoId, setGrupoId] = useState<number | "">(Number(params.get("grupoId")) || "");
-  const [sesionId, setSesionId] = useState<number | null>(null);
-  const [creando, setCreando] = useState(false);
+  const [grupoId, setGrupoId] = useFiltroId("grupoId");
+  // Al volver de crear una sesión se abre esa, aunque no sea la más reciente.
+  const [sesionId, setSesionId] = useState<number | null>(useRecado().sesionId ?? null);
   const cerrado = periodo?.estado === "CERRADO";
 
   const sesiones = useCargar(
@@ -38,9 +40,10 @@ export default function Asistencia() {
 
   // Al cambiar de grupo, abre la sesión más reciente.
   useEffect(() => {
+    if (sesiones.cargando) return;
     const orden = [...sesiones.datos].sort((a, b) => b.fecha.localeCompare(a.fecha));
     setSesionId((actual) => (orden.some((s) => s.id === actual) ? actual : orden[0]?.id ?? null));
-  }, [sesiones.datos]);
+  }, [sesiones.datos, sesiones.cargando]);
 
   const conAlerta = useMemo(() => new Set(alertas.datos.map((a) => a.inscripcionId)), [alertas.datos]);
   const ordenadas = [...sesiones.datos].sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -66,7 +69,7 @@ export default function Asistencia() {
           <div className="tarjeta panel-sesiones">
             <div className="tarjeta-titulo">
               <h2>Sesiones</h2>
-              {!cerrado && <button onClick={() => confirmarDescartar() && setCreando(true)}>Nueva</button>}
+              {!cerrado && <Link className="boton" to={`/asistencia/sesiones/nueva?grupoId=${grupoId}`} aria-label="Nueva sesión">Nueva</Link>}
             </div>
             <Cargando activo={sesiones.cargando} />
             {!sesiones.cargando && ordenadas.length === 0 && <Vacio>Todavía no hay sesiones.</Vacio>}
@@ -95,18 +98,6 @@ export default function Asistencia() {
             )}
           </div>
         </div>
-      )}
-
-      {creando && grupoId && (
-        <FormSesion
-          grupoId={grupoId}
-          onCerrar={() => setCreando(false)}
-          onGuardado={async (s) => {
-            setCreando(false);
-            await sesiones.recargar();
-            setSesionId(s.id);
-          }}
-        />
       )}
     </>
   );
@@ -226,29 +217,29 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
   );
 }
 
-function FormSesion({ grupoId, onCerrar, onGuardado }: { grupoId: number; onCerrar: () => void; onGuardado: (s: Sesion) => void }) {
+export function FormSesion() {
+  const [params] = useSearchParams();
+  const grupoId = Number(params.get("grupoId"));
+  const { volver, terminar } = useVolver(`/asistencia?grupoId=${grupoId}`);
   const [f, setF] = useState({ fecha: hoy(), tema: "", tipo: "CLASE" as TipoSesion });
   const { error, ocupado, ejecutar } = useAccion();
-  const guardar = () => {
-    let s: Sesion;
+  const guardar = () =>
     ejecutar(async () => {
-      s = await api.post<Sesion>(`/grupos/${grupoId}/sesiones`, { fecha: f.fecha, tema: nulo(f.tema), tipo: f.tipo });
-    }).then((ok) => ok && onGuardado(s));
-  };
+      const s = await api.post<Sesion>(`/grupos/${grupoId}/sesiones`, { fecha: f.fecha, tema: nulo(f.tema), tipo: f.tipo });
+      dejarRecado({ sesionId: s.id });
+    }).then((ok) => ok && terminar());
   return (
-    <Modal titulo="Nueva sesión" onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Crear">
-        <Campo etiqueta="Fecha"><input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} required /></Campo>
-        <Campo etiqueta="Tipo">
-          <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoSesion })}>
-            <option value="CLASE">Clase</option>
-            <option value="MISA">Misa</option>
-            <option value="RETIRO">Retiro</option>
-            <option value="CONVIVENCIA">Convivencia</option>
-          </select>
-        </Campo>
-        <div className="columna-completa"><Campo etiqueta="Tema"><input value={f.tema} onChange={(e) => setF({ ...f, tema: e.target.value })} /></Campo></div>
-      </Formulario>
-    </Modal>
+    <Formulario titulo="Nueva sesión" onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado} textoGuardar="Crear">
+      <Campo etiqueta="Fecha"><input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} required /></Campo>
+      <Campo etiqueta="Tipo">
+        <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoSesion })}>
+          <option value="CLASE">Clase</option>
+          <option value="MISA">Misa</option>
+          <option value="RETIRO">Retiro</option>
+          <option value="CONVIVENCIA">Convivencia</option>
+        </select>
+      </Campo>
+      <div className="columna-completa"><Campo etiqueta="Tema"><input value={f.tema} onChange={(e) => setF({ ...f, tema: e.target.value })} /></Campo></div>
+    </Formulario>
   );
 }

@@ -1,20 +1,20 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router";
 import { api } from "../api";
+import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Catequista, Grupo, RolCatequista } from "../types";
 import { NombreSacramento } from "../components/camino";
+import { Esperar, Formulario, useVolver } from "../components/Formulario";
 import { SelectorSacramento, useGrupos } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Modal, Vacio, nulo, numONulo, titulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Vacio, nulo, numONulo, titulo, useAccion, useCargar,
 } from "../components/ui";
 
 export default function Grupos() {
   const { periodo } = usePeriodo();
   const grupos = useGrupos();
-  const catequistas = useCargar(() => api.get<Catequista[]>("/catequistas"), [], []);
-  const [sacramentoId, setSacramentoId] = useState<number | "">("");
-  const [editando, setEditando] = useState<Grupo | "nuevo" | null>(null);
-  const [asignando, setAsignando] = useState<Grupo | null>(null);
+  const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
   const accion = useAccion();
   const cerrado = periodo?.estado === "CERRADO";
 
@@ -32,7 +32,7 @@ export default function Grupos() {
     <>
       <Encabezado titulo={`Grupos de ${periodo?.nombre ?? ""}`}>
         <SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} />
-        <button disabled={!periodo || cerrado} onClick={() => setEditando("nuevo")}>Nuevo grupo</button>
+        {periodo && !cerrado && <Link className="boton" to="/grupos/nuevo">Nuevo grupo</Link>}
       </Encabezado>
       <Aviso>{grupos.error || accion.error}</Aviso>
       <Cargando activo={grupos.cargando} />
@@ -59,8 +59,8 @@ export default function Grupos() {
                     ))}
                   </td>
                   <td className="derecha botones">
-                    {!cerrado && <button className="btn-sec" onClick={() => setAsignando(g)}>Asignar catequista</button>}
-                    {!cerrado && <button className="btn-sec" onClick={() => setEditando(g)}>Editar</button>}
+                    {!cerrado && <Link className="boton btn-sec" to={`/grupos/${g.id}/catequistas/nuevo`}>Asignar catequista</Link>}
+                    {!cerrado && <Link className="boton btn-sec" to={`/grupos/${g.id}/editar`}>Editar</Link>}
                   </td>
                 </tr>
               ))}
@@ -68,35 +68,21 @@ export default function Grupos() {
           </table>
         </div>
       )}
-      {editando && periodo && (
-        <FormGrupo
-          periodoId={periodo.id}
-          g={editando === "nuevo" ? null : editando}
-          onCerrar={() => setEditando(null)}
-          onGuardado={() => {
-            setEditando(null);
-            grupos.recargar();
-          }}
-        />
-      )}
-      {asignando && (
-        <FormAsignar
-          g={asignando}
-          catequistas={catequistas.datos.filter((c) => c.activo && !asignando.catequistas.some((a) => a.catequistaId === c.id))}
-          onCerrar={() => setAsignando(null)}
-          onGuardado={() => {
-            setAsignando(null);
-            grupos.recargar();
-          }}
-        />
-      )}
     </>
   );
 }
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
-function FormGrupo({ periodoId, g, onCerrar, onGuardado }: { periodoId: number; g: Grupo | null; onCerrar: () => void; onGuardado: () => void }) {
+export function EditarGrupo() {
+  const { id } = useParams();
+  const grupo = useCargar<Grupo | null>(() => api.get<Grupo>(`/grupos/${id}`), [id], null);
+  return <Esperar carga={grupo}>{(g) => <FormGrupo g={g} />}</Esperar>;
+}
+
+export function FormGrupo({ g }: { g?: Grupo }) {
+  const { periodo } = usePeriodo();
+  const { volver, terminar } = useVolver("/grupos");
   const [f, setF] = useState({
     sacramentoId: (g?.sacramentoId ?? "") as number | "",
     nombre: g?.nombre ?? "",
@@ -110,7 +96,7 @@ function FormGrupo({ periodoId, g, onCerrar, onGuardado }: { periodoId: number; 
   const guardar = () =>
     ejecutar(async () => {
       const cuerpo = {
-        periodoId,
+        periodoId: g?.periodoId ?? periodo?.id,
         sacramentoId: f.sacramentoId,
         nombre: f.nombre,
         diaSemana: nulo(f.diaSemana),
@@ -120,52 +106,58 @@ function FormGrupo({ periodoId, g, onCerrar, onGuardado }: { periodoId: number; 
       };
       if (g) await api.put(`/grupos/${g.id}`, cuerpo);
       else await api.post("/grupos", cuerpo);
-    }).then((ok) => ok && onGuardado());
+    }).then((ok) => ok && terminar());
 
   return (
-    <Modal titulo={g ? `Editar ${g.nombre}` : "Nuevo grupo"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Sacramento"><SelectorSacramento valor={f.sacramentoId} onCambio={(v) => setF({ ...f, sacramentoId: v })} todos={false} /></Campo>
-        <Campo etiqueta="Nombre"><input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required placeholder="Grupo A" /></Campo>
-        <Campo etiqueta="Día">
-          <select value={f.diaSemana} onChange={(e) => setF({ ...f, diaSemana: e.target.value })}>
-            <option value="">—</option>
-            {DIAS.map((d) => <option key={d}>{d}</option>)}
-          </select>
-        </Campo>
-        <Campo etiqueta="Hora"><input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></Campo>
-        <Campo etiqueta="Aula"><input value={f.aula} onChange={(e) => setF({ ...f, aula: e.target.value })} /></Campo>
-        <Campo etiqueta="Cupo" ayuda="Solo genera un aviso al superarlo"><input type="number" min={1} value={f.cupo} onChange={(e) => setF({ ...f, cupo: e.target.value })} /></Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={g ? `Editar ${g.nombre}` : "Nuevo grupo"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Sacramento"><SelectorSacramento valor={f.sacramentoId} onCambio={(v) => setF({ ...f, sacramentoId: v })} todos={false} /></Campo>
+      <Campo etiqueta="Nombre"><input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required placeholder="Grupo A" /></Campo>
+      <Campo etiqueta="Día">
+        <select value={f.diaSemana} onChange={(e) => setF({ ...f, diaSemana: e.target.value })}>
+          <option value="">—</option>
+          {DIAS.map((d) => <option key={d}>{d}</option>)}
+        </select>
+      </Campo>
+      <Campo etiqueta="Hora"><input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></Campo>
+      <Campo etiqueta="Aula"><input value={f.aula} onChange={(e) => setF({ ...f, aula: e.target.value })} /></Campo>
+      <Campo etiqueta="Cupo" ayuda="Solo genera un aviso al superarlo"><input type="number" min={1} value={f.cupo} onChange={(e) => setF({ ...f, cupo: e.target.value })} /></Campo>
+    </Formulario>
   );
 }
 
-function FormAsignar({ g, catequistas, onCerrar, onGuardado }: { g: Grupo; catequistas: Catequista[]; onCerrar: () => void; onGuardado: () => void }) {
+export function AsignarCatequista() {
+  const { id } = useParams();
+  const datos = useCargar<{ g: Grupo; libres: Catequista[] } | null>(async () => {
+    const [g, catequistas] = await Promise.all([api.get<Grupo>(`/grupos/${id}`), api.get<Catequista[]>("/catequistas")]);
+    return { g, libres: catequistas.filter((c) => c.activo && !g.catequistas.some((a) => a.catequistaId === c.id)) };
+  }, [id], null);
+  return <Esperar carga={datos}>{({ g, libres }) => <FormAsignar g={g} catequistas={libres} />}</Esperar>;
+}
+
+function FormAsignar({ g, catequistas }: { g: Grupo; catequistas: Catequista[] }) {
+  const { volver, terminar } = useVolver("/grupos");
   const [catequistaId, setCatequistaId] = useState("");
   const [rol, setRol] = useState<RolCatequista>(g.catequistas.length === 0 ? "TITULAR" : "AUXILIAR");
   const { error, ocupado, ejecutar } = useAccion();
 
   const guardar = () =>
-    ejecutar(() => api.post(`/grupos/${g.id}/catequistas`, { catequistaId: Number(catequistaId), rol })).then((ok) => ok && onGuardado());
+    ejecutar(() => api.post(`/grupos/${g.id}/catequistas`, { catequistaId: Number(catequistaId), rol })).then((ok) => ok && terminar());
 
   return (
-    <Modal titulo={`Asignar catequista a ${g.nombre}`} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Asignar">
-        <Campo etiqueta="Catequista">
-          <select value={catequistaId} onChange={(e) => setCatequistaId(e.target.value)} required>
-            <option value="">Elija…</option>
-            {catequistas.map((c) => <option key={c.id} value={c.id}>{c.nombres}</option>)}
-          </select>
-        </Campo>
-        <Campo etiqueta="Rol en el grupo">
-          <select value={rol} onChange={(e) => setRol(e.target.value as RolCatequista)}>
-            <option value="TITULAR">Titular</option>
-            <option value="AUXILIAR">Auxiliar</option>
-          </select>
-        </Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={`Asignar catequista a ${g.nombre}`} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado} textoGuardar="Asignar">
+      <Campo etiqueta="Catequista">
+        <select value={catequistaId} onChange={(e) => setCatequistaId(e.target.value)} required>
+          <option value="">Elija…</option>
+          {catequistas.map((c) => <option key={c.id} value={c.id}>{c.nombres}</option>)}
+        </select>
+      </Campo>
+      <Campo etiqueta="Rol en el grupo">
+        <select value={rol} onChange={(e) => setRol(e.target.value as RolCatequista)}>
+          <option value="TITULAR">Titular</option>
+          <option value="AUXILIAR">Auxiliar</option>
+        </select>
+      </Campo>
+    </Formulario>
   );
 }
 

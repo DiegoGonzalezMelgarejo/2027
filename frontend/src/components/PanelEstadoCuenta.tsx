@@ -1,22 +1,21 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router";
 import { api } from "../api";
 import type { Cargo, EstadoCuenta, MetodoPago, Pago } from "../types";
-import { Avance, Aviso, Campo, Cargando, Formulario, Insignia, Modal, Vacio, dinero, fecha, hoy, nulo, useAccion, useCargar } from "./ui";
+import { dejarRecado, useRecado } from "../recado";
+import { Esperar, Formulario, useVolver } from "./Formulario";
+import { Avance, Aviso, Campo, Cargando, Insignia, Vacio, dinero, fecha, hoy, nulo, useAccion, useCargar } from "./ui";
 
 /** Cargos de la inscripción (uno por cuota) con lo pagado y el saldo; permite registrar abonos. */
-export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
-  inscripcionId: number;
-  editable: boolean;
-  /** Se llama después de registrar un pago, para refrescar otras listas. */
-  onPago?: () => void;
-}) {
+export function PanelEstadoCuenta({ inscripcionId, editable }: { inscripcionId: number; editable: boolean }) {
   const cuenta = useCargar<EstadoCuenta | null>(
     () => api.get<EstadoCuenta>(`/inscripciones/${inscripcionId}/estado-cuenta`),
     [inscripcionId],
     null,
   );
-  const [pagando, setPagando] = useState<Cargo | null>(null);
-  const [recibo, setRecibo] = useState<{ pago: Pago; cargo: Cargo } | null>(null);
+  // Al volver de registrar un pago se muestra su comprobante.
+  const { pago: ultimo } = useRecado();
+  const recibo = ultimo?.inscripcionId === inscripcionId ? ultimo : null;
   const c = cuenta.datos;
 
   // Agrupa las cuotas por concepto para mostrarlas juntas.
@@ -59,7 +58,7 @@ export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
                       <td>{dinero(g.pagado)}</td>
                       <td>{g.saldo > 0 ? <b>{dinero(g.saldo)}</b> : <Insignia color="verde">Pagada</Insignia>}</td>
                       <td className="derecha">
-                        {editable && g.saldo > 0 && <button className="btn-sec" onClick={() => { setRecibo(null); setPagando(g); }}>Registrar pago</button>}
+                        {editable && g.saldo > 0 && <Link className="boton btn-sec" to={`/pagos/${inscripcionId}/cuotas/${g.id}`}>Registrar pago</Link>}
                       </td>
                     </tr>
                   ))}
@@ -69,23 +68,25 @@ export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
           ))}
         </>
       )}
-      {pagando && (
-        <FormPago
-          cargo={pagando}
-          onCerrar={() => setPagando(null)}
-          onGuardado={(pago) => {
-            setRecibo({ pago, cargo: pagando });
-            setPagando(null);
-            cuenta.recargar();
-            onPago?.();
-          }}
-        />
-      )}
     </div>
   );
 }
 
-function FormPago({ cargo, onCerrar, onGuardado }: { cargo: Cargo; onCerrar: () => void; onGuardado: (p: Pago) => void }) {
+export function RegistrarPago() {
+  const { inscripcionId, cargoId } = useParams();
+  const cuenta = useCargar<EstadoCuenta | null>(() => api.get<EstadoCuenta>(`/inscripciones/${inscripcionId}/estado-cuenta`), [inscripcionId], null);
+  return (
+    <Esperar carga={cuenta}>
+      {(c) => {
+        const cargo = c.cargos.find((g) => g.id === Number(cargoId));
+        return cargo && cargo.saldo > 0 ? <FormPago cuenta={c} cargo={cargo} /> : <Aviso tipo="info">Esta cuota no tiene saldo por pagar.</Aviso>;
+      }}
+    </Esperar>
+  );
+}
+
+function FormPago({ cuenta, cargo }: { cuenta: EstadoCuenta; cargo: Cargo }) {
+  const { volver, terminar } = useVolver(`/pagos?inscripcionId=${cuenta.inscripcionId}`);
   const [monto, setMonto] = useState(cargo.saldo.toFixed(2));
   const [fechaPago, setFechaPago] = useState(hoy());
   const [metodo, setMetodo] = useState<MetodoPago>("EFECTIVO");
@@ -97,26 +98,24 @@ function FormPago({ cargo, onCerrar, onGuardado }: { cargo: Cargo; onCerrar: () 
       setError(`El pago no puede superar el saldo de la cuota (${dinero(cargo.saldo)}).`);
       return;
     }
-    let p: Pago;
     ejecutar(async () => {
-      p = await api.post<Pago>(`/cargos/${cargo.id}/pagos`, { monto: Number(monto), fecha: fechaPago, metodo, numeroRecibo: nulo(numeroRecibo) });
-    }).then((ok) => ok && onGuardado(p));
+      const pago = await api.post<Pago>(`/cargos/${cargo.id}/pagos`, { monto: Number(monto), fecha: fechaPago, metodo, numeroRecibo: nulo(numeroRecibo) });
+      dejarRecado({ pago: { inscripcionId: cuenta.inscripcionId, pago, cargo } });
+    }).then((ok) => ok && terminar());
   };
 
   return (
-    <Modal titulo={`Pago: ${cargo.concepto}, cuota ${cargo.cuota}`} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Registrar pago">
-        <p className="columna-completa tenue">Saldo de la cuota: <b>{dinero(cargo.saldo)}</b>. Se admiten abonos parciales.</p>
-        <Campo etiqueta="Monto"><input type="number" min={0.01} step="0.01" max={cargo.saldo} value={monto} onChange={(e) => setMonto(e.target.value)} required /></Campo>
-        <Campo etiqueta="Fecha"><input type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)} required /></Campo>
-        <Campo etiqueta="Método">
-          <select value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
-            <option value="EFECTIVO">Efectivo</option>
-            <option value="TRANSFERENCIA">Transferencia</option>
-          </select>
-        </Campo>
-        <Campo etiqueta="Número de recibo"><input value={numeroRecibo} onChange={(e) => setNumeroRecibo(e.target.value)} /></Campo>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={`Pago de ${cuenta.alumno}`} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado} textoGuardar="Registrar pago">
+      <p className="columna-completa tenue">{cargo.concepto}, cuota {cargo.cuota}. Saldo: <b>{dinero(cargo.saldo)}</b>. Se admiten abonos parciales.</p>
+      <Campo etiqueta="Monto"><input type="number" min={0.01} step="0.01" max={cargo.saldo} value={monto} onChange={(e) => setMonto(e.target.value)} required /></Campo>
+      <Campo etiqueta="Fecha"><input type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)} required /></Campo>
+      <Campo etiqueta="Método">
+        <select value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)}>
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+        </select>
+      </Campo>
+      <Campo etiqueta="Número de recibo"><input value={numeroRecibo} onChange={(e) => setNumeroRecibo(e.target.value)} /></Campo>
+    </Formulario>
   );
 }

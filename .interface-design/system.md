@@ -26,7 +26,7 @@ y pocos colores vivos sobre un fondo gris lila.
 
 ## Forma
 - Espacio en múltiplos de 4 (`--e1` a `--e7`). Tarjeta 24 px (16 en celular).
-- Esquinas casi rectas: 4 px, 6 en ventanas. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
+- Esquinas casi rectas: 4 px. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
 - Botón 38 px (32 en tablas); en el celular los controles miden 44 px.
 - Menú de escritorio: riel de íconos de 72 px que se abre con el cursor o el teclado y muestra los nombres.
   En tabletas táctiles queda abierto; en el celular es un panel.
@@ -37,7 +37,10 @@ y pocos colores vivos sobre un fondo gris lila.
 
 ## Uso (reglas tomadas de la skill ui-ux-pro-max)
 Esta identidad manda en color y tipografía; `ui-ux-pro-max` se consulta para accesibilidad, formularios, navegación y celular.
-- Nada se descarta sin preguntar: asistencia y notas usan `cambios.ts`; los formularios, el propio `Modal`.
+- **Sin modales.** Crear o modificar siempre abre una pantalla propia con su dirección (`components/Formulario.tsx`): "Volver" arriba,
+  una tarjeta de hasta 760 px y Cancelar / Guardar al final. Quitar, cerrar o descartar solo pide un sí o no.
+- Al volver de un formulario la lista conserva filtros y selección (`filtros.ts` los guarda en la dirección).
+- Nada se descarta sin preguntar: asistencia, notas y formularios usan `cambios.ts`.
 - Todo error de carga ofrece **Reintentar** (`<Aviso onReintentar>`). Quitar algo pide confirmación.
 - En el celular los controles miden 44 px. Un rol con 5 pantallas o menos navega con la barra inferior; los demás, con el menú.
 - Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--trazo-pendiente`).

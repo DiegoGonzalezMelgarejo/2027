@@ -1,15 +1,18 @@
 import { useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "../api";
+import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
-import type { Requisito, RequisitoPeriodo } from "../types";
+import type { Periodo, Requisito, RequisitoPeriodo } from "../types";
+import { Esperar, Formulario, encontrar, useVolver } from "../components/Formulario";
 import { SelectorSacramento } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, nulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, nulo, useAccion, useCargar,
 } from "../components/ui";
 
 export default function Requisitos() {
   const { periodo, sacramentos } = usePeriodo();
-  const [sacramentoId, setSacramentoId] = useState<number | "">("");
+  const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
   const catalogo = useCargar(() => api.get<Requisito[]>("/requisitos"), [], []);
   const delPeriodo = useCargar(
     () =>
@@ -19,8 +22,6 @@ export default function Requisitos() {
     [periodo?.id, sacramentoId],
     [],
   );
-  const [agregando, setAgregando] = useState(false);
-  const [editandoCat, setEditandoCat] = useState<Requisito | "nuevo" | null>(null);
   const accion = useAccion();
 
   const cambiar = (rp: RequisitoPeriodo, cambios: { obligatorio?: boolean; fechaLimite?: string }) =>
@@ -40,7 +41,7 @@ export default function Requisitos() {
           <h2>Documentos que se piden en {periodo?.nombre ?? "el periodo"}</h2>
           <div className="filtros">
             <SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} todos={false} />
-            <button disabled={!sacramentoId || periodo?.estado === "CERRADO"} onClick={() => setAgregando(true)}>Agregar requisito</button>
+            {sacramentoId && periodo?.estado !== "CERRADO" ? <Link className="boton" to={`/requisitos/agregar?sacramentoId=${sacramentoId}`}>Agregar requisito</Link> : null}
           </div>
         </div>
         <Aviso>{delPeriodo.error || accion.error}</Aviso>
@@ -88,7 +89,7 @@ export default function Requisitos() {
       <div className="tarjeta">
         <div className="tarjeta-titulo">
           <h2>Catálogo de documentos</h2>
-          <button className="btn-sec" onClick={() => setEditandoCat("nuevo")}>Nuevo documento</button>
+          <Link className="boton btn-sec" to="/requisitos/documentos/nuevo">Nuevo documento</Link>
         </div>
         <Aviso onReintentar={catalogo.recargar}>{catalogo.error}</Aviso>
         <table>
@@ -99,49 +100,36 @@ export default function Requisitos() {
                 <td>{r.nombre}</td>
                 <td className="tenue">{r.descripcion ?? "—"}</td>
                 <td>{r.activo ? <Insignia color="verde">Activo</Insignia> : <Insignia color="gris">Inactivo</Insignia>}</td>
-                <td className="derecha"><button className="btn-sec" onClick={() => setEditandoCat(r)}>Editar</button></td>
+                <td className="derecha"><Link className="boton btn-sec" to={`/requisitos/documentos/${r.id}/editar`}>Editar</Link></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-
-      {agregando && periodo && sacramentoId && (
-        <FormRequisitoPeriodo
-          periodoId={periodo.id}
-          periodoAbierto={periodo.estado === "ABIERTO"}
-          sacramentoId={sacramentoId}
-          catalogo={catalogo.datos.filter((r) => r.activo && !delPeriodo.datos.some((d) => d.requisitoId === r.id))}
-          onCerrar={() => setAgregando(false)}
-          onGuardado={() => {
-            setAgregando(false);
-            delPeriodo.recargar();
-          }}
-        />
-      )}
-      {editandoCat && (
-        <FormRequisito
-          r={editandoCat === "nuevo" ? null : editandoCat}
-          onCerrar={() => setEditandoCat(null)}
-          onGuardado={() => {
-            setEditandoCat(null);
-            catalogo.recargar();
-            delPeriodo.recargar();
-          }}
-        />
-      )}
     </>
   );
 }
 
-function FormRequisitoPeriodo({ periodoId, periodoAbierto, sacramentoId, catalogo, onCerrar, onGuardado }: {
-  periodoId: number;
-  periodoAbierto: boolean;
-  sacramentoId: number;
-  catalogo: Requisito[];
-  onCerrar: () => void;
-  onGuardado: () => void;
-}) {
+export function AgregarRequisito() {
+  const { periodo } = usePeriodo();
+  const [params] = useSearchParams();
+  const sacramentoId = Number(params.get("sacramentoId"));
+  // Los documentos activos que el sacramento todavía no pide en el periodo.
+  const libres = useCargar<Requisito[] | null>(async () => {
+    if (!periodo || !sacramentoId) throw new Error("Elija primero un sacramento en Requisitos.");
+    const [catalogo, pedidos] = await Promise.all([
+      api.get<Requisito[]>("/requisitos"),
+      api.get<RequisitoPeriodo[]>(`/periodos/${periodo.id}/requisitos`, { sacramentoId }),
+    ]);
+    return catalogo.filter((r) => r.activo && !pedidos.some((d) => d.requisitoId === r.id));
+  }, [periodo?.id, sacramentoId], null);
+  return <Esperar carga={libres}>{(catalogo) => <FormRequisitoPeriodo periodo={periodo!} sacramentoId={sacramentoId} catalogo={catalogo} />}</Esperar>;
+}
+
+function FormRequisitoPeriodo({ periodo, sacramentoId, catalogo }: { periodo: Periodo; sacramentoId: number; catalogo: Requisito[] }) {
+  const { sacramentos } = usePeriodo();
+  const periodoAbierto = periodo.estado === "ABIERTO";
+  const { volver, terminar } = useVolver(`/requisitos?sacramentoId=${sacramentoId}`);
   const [requisitoId, setRequisitoId] = useState("");
   const [obligatorio, setObligatorio] = useState(true);
   const [fechaLimite, setFechaLimite] = useState("");
@@ -151,37 +139,42 @@ function FormRequisitoPeriodo({ periodoId, periodoAbierto, sacramentoId, catalog
   const guardar = () =>
     ejecutar(() =>
       api.post("/requisitos-periodo", {
-        periodoId,
+        periodoId: periodo.id,
         sacramentoId,
         requisitoId: Number(requisitoId),
         obligatorio,
         fechaLimite: nulo(fechaLimite),
         aplicarAInscritos: periodoAbierto && aplicar,
       }),
-    ).then((ok) => ok && onGuardado());
+    ).then((ok) => ok && terminar());
 
   return (
-    <Modal titulo="Agregar requisito al periodo" onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado} textoGuardar="Agregar">
-        <Campo etiqueta="Documento">
-          <select value={requisitoId} onChange={(e) => setRequisitoId(e.target.value)} required>
-            <option value="">Elija…</option>
-            {catalogo.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-          </select>
-        </Campo>
-        <Campo etiqueta="Fecha límite"><input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></Campo>
-        <label className="check"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio para ser apto</label>
-        {periodoAbierto && (
-          <label className="check">
-            <input type="checkbox" checked={aplicar} onChange={(e) => setAplicar(e.target.checked)} /> Pedirlo también a los alumnos ya inscritos
-          </label>
-        )}
-      </Formulario>
-    </Modal>
+    <Formulario titulo={`Agregar requisito a ${sacramentos.find((s) => s.id === sacramentoId)?.nombre ?? "el periodo"}`} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado} textoGuardar="Agregar">
+      <Campo etiqueta="Documento">
+        <select value={requisitoId} onChange={(e) => setRequisitoId(e.target.value)} required>
+          <option value="">Elija…</option>
+          {catalogo.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+        </select>
+      </Campo>
+      <Campo etiqueta="Fecha límite"><input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></Campo>
+      <label className="check"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio para ser apto</label>
+      {periodoAbierto && (
+        <label className="check">
+          <input type="checkbox" checked={aplicar} onChange={(e) => setAplicar(e.target.checked)} /> Pedirlo también a los alumnos ya inscritos
+        </label>
+      )}
+    </Formulario>
   );
 }
 
-function FormRequisito({ r, onCerrar, onGuardado }: { r: Requisito | null; onCerrar: () => void; onGuardado: () => void }) {
+export function EditarRequisito() {
+  const { id } = useParams();
+  const requisito = useCargar<Requisito | null>(async () => encontrar(await api.get<Requisito[]>("/requisitos"), id), [id], null);
+  return <Esperar carga={requisito}>{(r) => <FormRequisito r={r} />}</Esperar>;
+}
+
+export function FormRequisito({ r }: { r?: Requisito }) {
+  const { volver, terminar } = useVolver("/requisitos");
   const [nombre, setNombre] = useState(r?.nombre ?? "");
   const [descripcion, setDescripcion] = useState(r?.descripcion ?? "");
   const [activo, setActivo] = useState(r?.activo ?? true);
@@ -192,15 +185,13 @@ function FormRequisito({ r, onCerrar, onGuardado }: { r: Requisito | null; onCer
       const cuerpo = { nombre, descripcion: nulo(descripcion), activo };
       if (r) await api.put(`/requisitos/${r.id}`, cuerpo);
       else await api.post("/requisitos", cuerpo);
-    }).then((ok) => ok && onGuardado());
+    }).then((ok) => ok && terminar());
 
   return (
-    <Modal titulo={r ? "Editar documento" : "Nuevo documento"} onCerrar={onCerrar}>
-      <Formulario onGuardar={guardar} onCancelar={onCerrar} error={error} ocupado={ocupado}>
-        <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required placeholder="Partida de bautismo" /></Campo>
-        <Campo etiqueta="Descripción"><input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} /></Campo>
-        <label className="check"><input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> Activo</label>
-      </Formulario>
-    </Modal>
+    <Formulario titulo={r ? "Editar documento" : "Nuevo documento"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+      <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required placeholder="Partida de bautismo" /></Campo>
+      <Campo etiqueta="Descripción"><input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} /></Campo>
+      <label className="check"><input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> Activo</label>
+    </Formulario>
   );
 }

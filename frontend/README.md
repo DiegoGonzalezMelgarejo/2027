@@ -33,6 +33,7 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 | | Catequistas, Usuarios | ✓ | | |
 | Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Grupos y asignación de catequistas, Requisitos por sacramento y periodo, Conceptos de pago en cuotas | ✓ | | |
 
+Crear y modificar se hace siempre en una pantalla propia con su dirección (`/alumnos/nuevo`, `/grupos/3/editar`…), sin modales.
 El periodo de trabajo se elige en la barra superior. Un periodo cerrado queda en solo lectura.
 El menú se arma según el rol que viene en el token; la API vuelve a validar cada permiso.
 
@@ -44,9 +45,12 @@ src/
   auth.tsx            sesión (login, salida, vencimiento del token)
   periodo.tsx         periodo elegido y catálogo de sacramentos
   rutas.ts            descarga de cada pantalla solo cuando se abre
+  filtros.ts          filtros de las listas guardados en la dirección, para conservarlos al volver
+  cambios.ts          pregunta antes de salir con algo sin guardar
+  recado.ts           lo que un formulario le informa a la pantalla a la que vuelve
   types.ts            tipos de las respuestas de la API
   components/         layout, formularios y paneles compartidos (documentos, estado de cuenta, apto)
-  pages/              una pantalla por archivo
+  pages/              una pantalla por archivo, junto con sus formularios
 e2e/flujo.mjs         prueba de punta a punta en el navegador
 ```
 
