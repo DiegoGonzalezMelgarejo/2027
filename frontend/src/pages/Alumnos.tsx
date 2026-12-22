@@ -34,7 +34,7 @@ export default function Alumnos() {
         </form>
         <button onClick={() => setCreando(true)}>Nuevo alumno</button>
       </Encabezado>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && lista.datos.length === 0 && <Vacio>No se encontraron alumnos.</Vacio>}
       {lista.datos.length > 0 && (
@@ -76,7 +76,7 @@ export function FichaAlumno() {
   return (
     <>
       <Link className="volver" to="/alumnos"><ArrowLeft size={16} aria-hidden="true" />Alumnos</Link>
-      <Aviso>{alumno.error}</Aviso>
+      <Aviso onReintentar={alumno.recargar}>{alumno.error}</Aviso>
       {a && (
         <>
           <Encabezado titulo={`${a.nombres} ${a.apellidos}`}>

@@ -20,11 +20,13 @@ export default function Grupos() {
 
   const lista = sacramentoId ? grupos.datos.filter((g) => g.sacramentoId === sacramentoId) : grupos.datos;
 
-  const quitar = (g: Grupo, catequistaId: number) =>
+  const quitar = (g: Grupo, c: Grupo["catequistas"][number]) => {
+    if (!confirm(`¿Quitar a ${c.nombres} de ${g.nombre}?`)) return;
     accion.ejecutar(async () => {
-      await api.del(`/grupos/${g.id}/catequistas/${catequistaId}`);
+      await api.del(`/grupos/${g.id}/catequistas/${c.catequistaId}`);
       await grupos.recargar();
     });
+  };
 
   return (
     <>
@@ -52,7 +54,7 @@ export default function Grupos() {
                     {g.catequistas.map((c) => (
                       <span key={c.catequistaId} className="chip">
                         {c.nombres} <small>({titulo(c.rol)})</small>
-                        {!cerrado && <button className="btn-icono" title="Quitar" onClick={() => quitar(g, c.catequistaId)}>×</button>}
+                        {!cerrado && <button className="btn-icono" aria-label={`Quitar a ${c.nombres}`} onClick={() => quitar(g, c)}>×</button>}
                       </span>
                     ))}
                   </td>

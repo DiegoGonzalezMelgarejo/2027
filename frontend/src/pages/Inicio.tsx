@@ -84,7 +84,7 @@ function Tablero() {
       <Encabezado titulo={`Periodo ${periodo?.nombre}`}>
         <span className="tenue">{fecha(periodo?.fechaInicio)} al {fecha(periodo?.fechaFin)}</span>
       </Encabezado>
-      <Aviso>{rep.error}</Aviso>
+      <Aviso onReintentar={rep.recargar}>{rep.error}</Aviso>
       <Cargando activo={rep.cargando} />
       {r && !rep.cargando ? (
         <>
@@ -161,7 +161,7 @@ function InicioCatequista() {
   return (
     <>
       <h1>Hola, {sesion?.nombre}</h1>
-      <Aviso>{grupos.error}</Aviso>
+      <Aviso onReintentar={grupos.recargar}>{grupos.error}</Aviso>
       <Cargando activo={grupos.cargando} />
       {!grupos.cargando && grupos.datos.length === 0 && <Vacio>No tiene grupos asignados en este periodo.</Vacio>}
       <div className="columnas">
@@ -179,7 +179,7 @@ function TarjetaGrupo({ g }: { g: Grupo }) {
     <div className="tarjeta tarjeta-grupo">
       <Simbolo sacramento={g.sacramento} grande />
       <h2>{g.sacramento} · {g.nombre}</h2>
-      <p className="tenue">{[g.diaSemana, g.hora?.slice(0, 5), g.aula].filter(Boolean).join(" · ") || "Sin horario"} · {rep.datos.length} alumnos</p>
+      <p className="tenue">{[g.diaSemana, g.hora?.slice(0, 5), g.aula].filter(Boolean).join(" · ") || "Sin horario"}{rep.cargando || rep.error ? null : ` · ${alumnos(rep.datos.length)}`}</p>
       {alertas.length > 0 && (
         <Aviso tipo="alerta">Alerta de faltas: {alertas.map((a) => `${a.alumno} (${a.faltas})`).join(", ")}</Aviso>
       )}

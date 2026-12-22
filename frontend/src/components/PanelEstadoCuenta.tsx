@@ -25,7 +25,7 @@ export function PanelEstadoCuenta({ inscripcionId, editable, onPago }: {
 
   return (
     <div className="tarjeta">
-      <Aviso>{cuenta.error}</Aviso>
+      <Aviso onReintentar={cuenta.recargar}>{cuenta.error}</Aviso>
       <Cargando activo={cuenta.cargando} />
       {c && (
         <>

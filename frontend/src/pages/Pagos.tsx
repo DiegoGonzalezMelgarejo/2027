@@ -33,7 +33,7 @@ export default function Pagos() {
       <Encabezado titulo="Pagos">
         <span className="tenue">Saldo obligatorio pendiente del periodo: <b>{dinero(deudaTotal)}</b></span>
       </Encabezado>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <div className="dos-paneles">
         <div className="tarjeta panel-sesiones">
           <div className="filtros columna">

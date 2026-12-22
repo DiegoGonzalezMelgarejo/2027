@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../api";
+import { confirmarDescartar, useCambiosSinGuardar } from "../cambios";
 import { usePeriodo } from "../periodo";
 import type { Nota, Trabajo } from "../types";
 import { SelectorGrupo, useGrupos } from "../components/selectores";
@@ -92,6 +93,7 @@ export default function Trabajos() {
     return nuevo !== "invalida" && nuevo !== (original ?? null);
   });
   const invalidas = Object.values(borrador).filter((v) => validar(v) === "invalida").length;
+  useCambiosSinGuardar(cambios.length > 0 || invalidas > 0);
   const minima = periodo?.notaMinima ?? 3;
 
   const guardar = () =>
@@ -110,8 +112,8 @@ export default function Trabajos() {
   return (
     <>
       <Encabezado titulo="Trabajos y notas">
-        <SelectorGrupo grupos={grupos.datos} valor={grupoId} onCambio={setGrupoId} autoElegir />
-        {grupoId && !cerrado && <button onClick={() => setEditando("nuevo")}>Nuevo trabajo</button>}
+        <SelectorGrupo grupos={grupos.datos} valor={grupoId} onCambio={(g) => confirmarDescartar() && setGrupoId(g)} autoElegir />
+        {grupoId && !cerrado && <button onClick={() => confirmarDescartar() && setEditando("nuevo")}>Nuevo trabajo</button>}
       </Encabezado>
       <p className="tenue">
         Notas de 0 a 5 con un decimal. Para ser apto el promedio debe ser al menos {minima}. Un trabajo obligatorio sin nota cuenta como 0
@@ -130,7 +132,7 @@ export default function Trabajos() {
                 <th>Alumno</th>
                 {trabajos.map((t) => (
                   <th key={t.id} className="col-trabajo">
-                    <button className="enlace" onClick={() => !cerrado && setEditando(t)} title={t.descripcion ?? ""}>{t.titulo}</button>
+                    <button className="enlace" onClick={() => !cerrado && confirmarDescartar() && setEditando(t)} title={t.descripcion ?? ""}>{t.titulo}</button>
                     <div className="tenue">{t.fechaEntrega ? fecha(t.fechaEntrega) : "Sin fecha"}{!t.obligatorio && " · opcional"}</div>
                   </th>
                 ))}
@@ -150,6 +152,7 @@ export default function Trabajos() {
                       return (
                         <td key={t.id}>
                           <input
+                            aria-invalid={mala || undefined}
                             aria-label={`Nota de ${a.alumno} en ${t.titulo}`}
                             className={`nota ${mala ? "invalida" : ""} ${k in borrador && !mala ? "cambiada" : ""}`}
                             inputMode="decimal"
@@ -176,7 +179,7 @@ export default function Trabajos() {
           </table>
           <div className="pie-lista">
             {invalidas > 0 && <span className="rojo">Hay {invalidas} nota(s) inválida(s): use valores de 0 a 5 con un decimal.</span>}
-            {guardado && cambios.length === 0 && <Insignia color="verde">Notas guardadas</Insignia>}
+            <span role="status">{guardado && cambios.length === 0 && <Insignia color="verde">Notas guardadas</Insignia>}</span>
             {!cerrado && (
               <button disabled={cambios.length === 0 || invalidas > 0 || accion.ocupado} onClick={guardar}>
                 {accion.ocupado ? "Guardando…" : `Guardar notas${cambios.length ? ` (${cambios.length})` : ""}`}

@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import {
   BadgeCheck, CalendarCheck, CalendarRange, Church, ClipboardList, FileCheck2, HandHeart, House, KeyRound, LogOut, Menu,
@@ -7,6 +7,7 @@ import {
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
 import type { Rol } from "../types";
+import { confirmarDescartar, useProtegerSalida } from "../cambios";
 import { precargar } from "../rutas";
 import { LimiteError } from "./LimiteError";
 import { Cargando, titulo } from "./ui";
@@ -14,6 +15,8 @@ import { Cargando, titulo } from "./ui";
 interface Enlace {
   a: string;
   texto: string;
+  /** Nombre breve para la barra inferior del celular. */
+  corto?: string;
   Icono: LucideIcon;
   roles: Rol[];
 }
@@ -27,9 +30,9 @@ export const MENU: { seccion: string; enlaces: Enlace[] }[] = [
       { a: "/", texto: "Inicio", Icono: House, roles: [C, S, K] },
       { a: "/inscripciones", texto: "Inscripciones", Icono: ClipboardList, roles: [C, S] },
       { a: "/asistencia", texto: "Asistencia", Icono: CalendarCheck, roles: [C, K] },
-      { a: "/trabajos", texto: "Trabajos y notas", Icono: NotebookPen, roles: [C, K] },
+      { a: "/trabajos", texto: "Trabajos y notas", corto: "Notas", Icono: NotebookPen, roles: [C, K] },
       { a: "/pagos", texto: "Pagos", Icono: Wallet, roles: [C, S] },
-      { a: "/aptitud", texto: "Estado de apto", Icono: BadgeCheck, roles: [C, S, K] },
+      { a: "/aptitud", texto: "Estado de apto", corto: "Aptos", Icono: BadgeCheck, roles: [C, S, K] },
     ],
   },
   {
@@ -58,10 +61,28 @@ export default function Layout() {
   const { periodos, periodo, elegir } = usePeriodo();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { pathname } = useLocation();
+  const contenido = useRef<HTMLElement>(null);
+  const anterior = useRef(pathname);
+  useProtegerSalida();
+
+  // Al cambiar de pantalla: título de la pestaña, arriba del todo y foco en el contenido.
+  useEffect(() => {
+    const enlace = MENU.flatMap((g) => g.enlaces).find((e) => e.a !== "/" && pathname.startsWith(e.a));
+    document.title = enlace ? `${enlace.texto} · Catequesis` : "Catequesis 2027";
+    if (anterior.current === pathname) return;
+    anterior.current = pathname;
+    window.scrollTo(0, 0);
+    contenido.current?.focus({ preventScroll: true });
+  }, [pathname]);
   if (!sesion) return null;
 
+  // Con pocas pantallas (el catequista), en el celular van en una barra al alcance del pulgar.
+  const propios = MENU.flatMap((g) => g.enlaces).filter((e) => e.roles.includes(sesion.rol));
+  const barraInferior = propios.length <= 5;
+
   return (
-    <div className="app">
+    <div className={`app ${barraInferior ? "con-barra-inferior" : ""}`}>
+      <a className="saltar" href="#contenido" onClick={(e) => { e.preventDefault(); contenido.current?.focus(); }}>Ir al contenido</a>
       <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} onClick={() => setMenuAbierto(false)}>
         <div className="marca"><Cruz /> Catequesis</div>
         {MENU.map((g) => {
@@ -85,7 +106,7 @@ export default function Layout() {
           <button className="btn-icono hamburguesa" onClick={() => setMenuAbierto((v) => !v)} aria-label="Menú" aria-expanded={menuAbierto}><Menu size={22} aria-hidden="true" /></button>
           <label className="periodo-actual">
             <span>Periodo</span>
-            <select value={periodo?.id ?? ""} onChange={(e) => elegir(Number(e.target.value))}>
+            <select value={periodo?.id ?? ""} onChange={(e) => confirmarDescartar() && elegir(Number(e.target.value))}>
               {periodos.length === 0 && <option value="">Sin periodos</option>}
               {periodos.map((p) => (
                 <option key={p.id} value={p.id}>{p.nombre} ({titulo(p.estado)})</option>
@@ -94,13 +115,13 @@ export default function Layout() {
           </label>
           <div className="usuario">
             <span className="quien"><b>{sesion.nombre}</b><small>{titulo(sesion.rol)}</small></span>
-            <button className="btn-plano" onClick={salir}><LogOut size={17} aria-hidden="true" />Salir</button>
+            <button className="btn-plano" onClick={() => confirmarDescartar() && salir()}><LogOut size={17} aria-hidden="true" />Salir</button>
           </div>
         </header>
         {periodo?.estado === "CERRADO" && (
           <div className="aviso aviso-info franja">Este periodo está cerrado: solo se puede consultar.</div>
         )}
-        <main className="contenido">
+        <main className="contenido" id="contenido" ref={contenido} tabIndex={-1}>
           <LimiteError key={pathname}>
             <Suspense fallback={<Cargando activo />}>
               <Outlet />
@@ -108,6 +129,15 @@ export default function Layout() {
           </LimiteError>
         </main>
       </div>
+      {barraInferior ? (
+        <nav className="barra-inferior" aria-label="Principal">
+          {propios.map((e) => (
+            <NavLink key={e.a} to={e.a} end={e.a === "/"}>
+              <e.Icono size={22} strokeWidth={1.75} aria-hidden="true" />{e.corto ?? e.texto}
+            </NavLink>
+          ))}
+        </nav>
+      ) : null}
     </div>
   );
 }

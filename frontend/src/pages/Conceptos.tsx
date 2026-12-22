@@ -29,7 +29,7 @@ export default function Conceptos() {
         Lo que se cobra a cada alumno en {periodo?.nombre}. Cada concepto se divide en 1 o más cuotas; al inscribir se crea un cargo por cuota.
         Los precios especiales por familia se asignan en Familias.
       </p>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && lista.datos.length === 0 && <Vacio>No hay conceptos de pago en este periodo.</Vacio>}
       <div className="lista-tarjetas">
@@ -179,7 +179,7 @@ function FormConcepto({ periodoId, periodoAbierto, sacramentoInicial, onCerrar, 
                     ) : fecha(q.fechaVencimiento)}
                   </td>
                   {personalizar && (
-                    <td>{cuotas.length > 1 && <button type="button" className="btn-icono" onClick={() => setCuotas(cuotas.filter((_, j) => j !== i))}>×</button>}</td>
+                    <td>{cuotas.length > 1 && <button type="button" className="btn-icono" aria-label={`Quitar la cuota ${i + 1}`} onClick={() => setCuotas(cuotas.filter((_, j) => j !== i))}>×</button>}</td>
                   )}
                 </tr>
               ))}

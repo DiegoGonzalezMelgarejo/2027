@@ -63,7 +63,7 @@ export default function Inscripciones() {
         </select>
         <span className="tenue">{visibles.length} inscripciones</span>
       </div>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && visibles.length === 0 && <Vacio>No hay inscripciones con estos filtros.</Vacio>}
       {visibles.length > 0 && (

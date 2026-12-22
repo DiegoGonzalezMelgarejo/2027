@@ -13,7 +13,7 @@ export function PanelAptitud({ inscripcionId, puedeForzar }: { inscripcionId: nu
 
   return (
     <div className="tarjeta">
-      <Aviso>{apt.error}</Aviso>
+      <Aviso onReintentar={apt.recargar}>{apt.error}</Aviso>
       <Cargando activo={apt.cargando} />
       {a && (
         <>

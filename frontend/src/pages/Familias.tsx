@@ -26,7 +26,7 @@ export default function Familias() {
         </form>
         <button onClick={() => setCreando(true)}>Nueva familia</button>
       </Encabezado>
-      <Aviso>{lista.error}</Aviso>
+      <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       {!lista.cargando && lista.datos.length === 0 && <Vacio>No se encontraron familias.</Vacio>}
       {lista.datos.length > 0 && (

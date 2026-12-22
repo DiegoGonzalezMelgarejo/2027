@@ -90,7 +90,7 @@ export default function Requisitos() {
           <h2>Catálogo de documentos</h2>
           <button className="btn-sec" onClick={() => setEditandoCat("nuevo")}>Nuevo documento</button>
         </div>
-        <Aviso>{catalogo.error}</Aviso>
+        <Aviso onReintentar={catalogo.recargar}>{catalogo.error}</Aviso>
         <table>
           <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
           <tbody>

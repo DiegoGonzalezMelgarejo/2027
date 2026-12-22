@@ -30,3 +30,11 @@ cobra y recibe documentos en el despacho; el coordinador que quiere saber quién
 ## Celular
 - Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.
 - Estado de apto: cada alumno es un bloque. Las demás tablas se desplazan dentro de su tarjeta.
+
+## Uso (reglas tomadas de la skill ui-ux-pro-max)
+Esta identidad manda en color y tipografía; `ui-ux-pro-max` se consulta para accesibilidad, formularios, navegación y celular.
+- Nada se descarta sin preguntar: asistencia y notas usan `cambios.ts`; los formularios, el propio `Modal`.
+- Todo error de carga ofrece **Reintentar** (`<Aviso onReintentar>`). Quitar algo pide confirmación.
+- En el celular los controles miden 44 px. Un rol con 5 pantallas o menos navega con la barra inferior; los demás, con el menú.
+- Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--cera-trazo`, no `--cera-viva`).
+- Campos obligatorios con asterisco. Al cambiar de pantalla, el foco va al contenido.

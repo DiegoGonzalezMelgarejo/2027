@@ -54,9 +54,17 @@ export function useAccion() {
   return { error, setError, ocupado, ejecutar };
 }
 
-export function Aviso({ tipo = "error", children }: { tipo?: "error" | "info" | "ok" | "alerta"; children: ReactNode }) {
+export function Aviso({ tipo = "error", children, onReintentar }: {
+  tipo?: "error" | "info" | "ok" | "alerta";
+  children: ReactNode;
+  /** Para errores de carga: muestra un botón que vuelve a pedir los datos. */
+  onReintentar?: () => void;
+}) {
   if (!children) return null;
-  return <div className={`aviso aviso-${tipo}`} role={tipo === "error" ? "alert" : "status"}>{children}</div>;
+  return <div className={`aviso aviso-${tipo}`} role={tipo === "error" ? "alert" : "status"}>
+      {children}
+      {onReintentar ? <button className="btn-sec" onClick={onReintentar}>Reintentar</button> : null}
+    </div>;
 }
 
 export function Cargando({ activo }: { activo: boolean }) {
@@ -100,6 +108,11 @@ export function Modal({ titulo, onCerrar, children, ancho }: {
 }) {
   // <dialog> nativo: el navegador retiene el foco adentro y lo devuelve al botón que lo abrió.
   const ref = useRef<HTMLDialogElement>(null);
+  // Un clic afuera o Escape no debe borrar un formulario a medio llenar.
+  const escrito = useRef(false);
+  const cerrar = () => {
+    if (!escrito.current || confirm("¿Cerrar y descartar lo que escribió?")) onCerrar();
+  };
   useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
@@ -113,14 +126,15 @@ export function Modal({ titulo, onCerrar, children, ancho }: {
       aria-label={titulo}
       onCancel={(e) => {
         e.preventDefault();
-        onCerrar();
+        cerrar();
       }}
-      onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}
+      onChange={() => { escrito.current = true; }}
+      onMouseDown={(e) => e.target === e.currentTarget && cerrar()}
     >
       <div className="modal-cuerpo">
         <div className="modal-titulo">
           <h2>{titulo}</h2>
-          <button className="btn-icono" onClick={onCerrar} aria-label="Cerrar"><X size={20} aria-hidden="true" /></button>
+          <button className="btn-icono" onClick={cerrar} aria-label="Cerrar"><X size={20} aria-hidden="true" /></button>
         </div>
         {children}
       </div>
