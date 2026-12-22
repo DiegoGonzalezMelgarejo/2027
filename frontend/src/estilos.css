@@ -310,19 +310,25 @@ td .chip .btn-icono { width: 24px; min-height: 24px; }
 
 /* ----------------------------------------------------------------- login */
 
-.login {
-  min-height: 100dvh; display: grid; place-items: center; padding: var(--e4);
-  background: linear-gradient(115deg, #b9b4ff 0%, #d9bdf8 40%, #f3bff0 70%, #ffd3dc 100%);
+/* La foto del templo llena la pantalla. Se amplía hacia la izquierda para que el formulario no tape la fachada. */
+.login { position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; display: flex; justify-content: flex-end; padding: var(--e5); background: #453a86; }
+.login-foto { position: absolute; inset: 0 0 0 -17%; z-index: -1; }
+.login-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: saturate(.85) contrast(1.04); }
+/* Luz de atardecer en los tonos de la aplicación; más oscura abajo, donde va el texto. */
+.login-foto::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, rgba(30, 20, 84, .82) 0%, rgba(30, 20, 84, .5) 22%, rgba(30, 20, 84, 0) 52%),
+    linear-gradient(115deg, rgba(85, 56, 232, .26) 0%, rgba(150, 100, 225, .1) 50%, rgba(255, 170, 195, .22) 100%);
 }
-.login-ventana { width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--r3); overflow: hidden; background: var(--tarjeta); box-shadow: 0 24px 64px rgba(90, 60, 170, .22); }
-.login-portada { background: var(--fondo); padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e7); }
-.login-portada .cruz { color: var(--indigo); }
-.login-portada ol { list-style: none; margin: 0; padding: 0; }
-.login-portada li { position: relative; display: flex; align-items: center; gap: var(--e4); padding-bottom: 28px; color: var(--tinta-2); }
-.login-portada .simbolo { background: var(--tarjeta); }
-.login-portada li:last-child { padding-bottom: 0; }
-.login-portada li:not(:last-child)::after { content: ""; position: absolute; left: 20px; top: 42px; bottom: 0; width: 2px; background: var(--linea-fuerte); }
-.login-caja { padding: 56px 40px; display: flex; flex-direction: column; gap: var(--e4); }
+.login-camino { position: absolute; left: 40px; bottom: 40px; display: flex; list-style: none; margin: 0; padding: 0; color: #fff; }
+.login-camino li { position: relative; width: 144px; display: flex; flex-direction: column; gap: var(--e2); font-size: .875rem; }
+.login-camino .simbolo { border-color: rgba(255, 255, 255, .85); border-width: 1.5px; color: #fff; }
+.login-camino li:not(:last-child)::after { content: ""; position: absolute; left: 50px; right: 8px; top: 20px; height: 1px; background: rgba(255, 255, 255, .5); }
+@media (max-width: 999px), (max-height: 559px) { .login-camino { display: none; } }
+.login-caja { width: 400px; padding: 40px; display: flex; flex-direction: column; justify-content: center; gap: var(--e4); background: var(--tarjeta); border-radius: var(--r3); box-shadow: 0 24px 64px rgba(30, 20, 84, .32); }
+.login-caja .marca { margin-bottom: var(--e6); }
+.login-caja .cruz { color: var(--indigo); }
 .login-caja p, .login-caja .aviso { margin: 0; }
 .login-caja :is(input, button) { min-height: 44px; }
 .login-caja > button { margin-top: var(--e2); }
@@ -527,14 +533,12 @@ input.corto { width: 108px; }
 
   input, select { font-size: 16px; }   /* evita el zoom automático de iOS */
 
-  .login-ventana { grid-template-columns: 1fr; max-width: 420px; }
-  .login-portada { padding: var(--e5); gap: var(--e4); }
-  .login-portada ol { display: flex; }
-  .login-portada li { padding: 0 28px 0 0; }
-  .login-portada li:last-child { padding: 0; }
-  .login-portada li > span:last-child { display: none; }
-  .login-portada li:not(:last-child)::after { left: 42px; right: 0; top: 20px; bottom: auto; width: auto; height: 2px; }
-  .login-caja { padding: var(--e5); }
+  /* La foto arriba y el formulario abajo, al alcance del pulgar. */
+  .login { padding: 0; align-items: flex-end; background: var(--tarjeta); }
+  .login-foto { inset: 0 0 auto; height: calc(100dvh - 400px); min-height: 220px; }
+  .login-foto img { object-position: 50% 60%; }
+  .login-caja { width: 100%; min-height: 424px; margin-top: 196px; padding: var(--e5) var(--e5) var(--e6); justify-content: flex-start; border-radius: 16px 16px 0 0; box-shadow: none; }
+  .login-caja .marca { margin-bottom: 0; }
 
   .requisitos, .tablero-medio { grid-template-columns: minmax(0, 1fr); }
   .grafico-plano { gap: var(--e2); }
