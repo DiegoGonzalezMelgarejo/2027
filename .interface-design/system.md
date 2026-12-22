@@ -19,7 +19,8 @@ y pocos colores vivos sobre un fondo gris lila.
 - Datos: documentos azul, pagos verde, trabajos índigo (`--d-*`). El color no cambia de requisito entre gráficos.
 - Estados: `--verde` cumplido, `--azul` aviso o tardanza, `--coral` solo vencido, falta, error o acción peligrosa.
   "No apto" va en gris: a mitad de periodo es lo normal, no una alarma.
-- El degradado lila y rosa se usa solo en la pantalla de ingreso.
+- Pantalla de ingreso: foto de la parroquia (`src/imagenes/`) a pantalla completa con un velo índigo y rosa suave, y el formulario
+  en una tarjeta blanca a la derecha. En el celular la foto va arriba y el formulario abajo. El velo no lleva texto sobre zonas claras.
 
 ## Tipografía
 - Poppins: 300 en cifras grandes, 400 en texto, 500 en títulos y nombres. Nada más grueso. Base 15 px.

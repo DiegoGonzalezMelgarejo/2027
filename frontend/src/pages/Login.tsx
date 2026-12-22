@@ -3,6 +3,8 @@ import { useAuth } from "../auth";
 import { Aviso, useAccion } from "../components/ui";
 import { Simbolo } from "../components/camino";
 import { Cruz } from "../components/Layout";
+import foto from "../imagenes/parroquia.webp";
+import fotoCelular from "../imagenes/parroquia-celular.webp";
 
 const CAMINO = ["Bautismo", "Primera Comunión", "Confirmación", "Matrimonio"];
 
@@ -15,13 +17,13 @@ export default function Login() {
 
   return (
     <div className="login">
-      <div className="login-ventana">
-      <section className="login-portada">
-        <div className="marca"><Cruz /> Catequesis 2027</div>
-        <ol>
-          {CAMINO.map((s) => <li key={s}><Simbolo sacramento={s} grande /><span>{s}</span></li>)}
-        </ol>
-      </section>
+      <picture className="login-foto">
+        <source media="(max-width: 800px)" srcSet={fotoCelular} />
+        <img src={foto} alt="" fetchPriority="high" />
+      </picture>
+      <ol className="login-camino" aria-label="Sacramentos">
+        {CAMINO.map((s) => <li key={s}><Simbolo sacramento={s} grande /><span>{s}</span></li>)}
+      </ol>
       <form
         className="login-caja"
         onSubmit={(e) => {
@@ -29,6 +31,7 @@ export default function Login() {
           ejecutar(() => ingresar(usuario.trim(), clave));
         }}
       >
+        <div className="marca"><Cruz /> Catequesis 2027</div>
         <div>
           <h1>Ingresar</h1>
           <p className="tenue">Use el usuario que le dio la parroquia.</p>
@@ -47,7 +50,6 @@ export default function Login() {
         <Aviso>{error && (error.startsWith("Error 401") ? "Usuario o clave incorrectos" : error)}</Aviso>
         <button type="submit" disabled={ocupado}>{ocupado ? "Ingresando…" : "Ingresar"}</button>
       </form>
-      </div>
     </div>
   );
 }
