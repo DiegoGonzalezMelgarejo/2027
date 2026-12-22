@@ -81,6 +81,12 @@ public class InscripcionControlador {
         return documentosPagos.estadoCuenta(id);
     }
 
+    @GetMapping("/grupos/{grupoId}/cuentas")
+    @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
+    public List<CuentaResp> cuentasDelGrupo(@PathVariable Long grupoId) {
+        return documentosPagos.cuentasDelGrupo(grupoId);
+    }
+
     /** Solo el coordinador (parroco) da descuentos, siempre con una anotacion. */
     @PostMapping("/inscripciones/{id}/descuentos")
     @PreAuthorize("hasRole('COORDINADOR')")

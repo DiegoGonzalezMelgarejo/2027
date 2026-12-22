@@ -76,6 +76,12 @@ public class GrupoControlador {
         return asistencia.sesiones(id).stream().map(SesionResp::de).toList();
     }
 
+    @GetMapping("/grupos/{id}/asistencia")
+    @PreAuthorize("hasAnyRole('COORDINADOR', 'CATEQUISTA')")
+    public AsistenciaGrupoResp asistenciaDelGrupo(@PathVariable Long id) {
+        return asistencia.delGrupo(id);
+    }
+
     @PostMapping("/grupos/{id}/sesiones")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('COORDINADOR', 'CATEQUISTA')")

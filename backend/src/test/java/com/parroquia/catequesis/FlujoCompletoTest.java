@@ -139,6 +139,17 @@ class FlujoCompletoTest {
                     "{\"monto\":" + saldo + ",\"metodo\":\"EFECTIVO\"}").andExpect(status().isCreated());
         }
 
+        // Detalle del grupo: la catequista ve la asistencia, pero no las cuentas
+        llamar(get("/api/grupos/" + grupo + "/asistencia"), cat, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sesiones.length()").value(3))
+                .andExpect(jsonPath("$.sesiones[0].fecha").value("2027-03-03"))
+                .andExpect(jsonPath("$.marcas.length()").value(3));
+        llamar(get("/api/grupos/" + grupo + "/cuentas"), cat, null).andExpect(status().isForbidden());
+        long ajeno = id(llamar(post("/api/grupos"), coord,
+                "{\"periodoId\":" + periodo + ",\"sacramentoId\":2,\"nombre\":\"B\"}"));
+        llamar(get("/api/grupos/" + ajeno + "/asistencia"), cat, null).andExpect(status().isForbidden());
+        llamar(get("/api/grupos/" + ajeno + "/cuentas"), coord, null).andExpect(jsonPath("$.length()").value(0));
+
         // Dos faltas (la tardanza no cuenta): sin alerta. Cumple todo: apto
         llamar(get("/api/inscripciones/" + inscripcion + "/aptitud"), cat, null)
                 .andExpect(jsonPath("$.faltas").value(2))
@@ -229,6 +240,11 @@ class FlujoCompletoTest {
         // Paga los dos; el descuento sale de la ultima cuota y deja la anotacion
         String cuentaConf = "/api/inscripciones/" + confirmacion;
         llamar(get("/api/inscripciones/" + comunion + "/estado-cuenta"), coord, null).andExpect(jsonPath("$.saldo").value(100.00));
+        // En las cuentas del grupo entran los dos sacramentos, aunque solo Confirmacion lleve el grupo
+        llamar(get("/api/grupos/" + gConfirmacion + "/cuentas"), coord, null)
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].saldo").value(100.00)).andExpect(jsonPath("$[1].saldo").value(100.00));
+        llamar(get("/api/grupos/" + gComunion + "/cuentas"), coord, null).andExpect(jsonPath("$.length()").value(0));
         String descuento = "{\"conceptoPagoId\":" + conceptoConf + ",\"valor\":%s,\"motivo\":\"%s\"}";
         llamar(post(cuentaConf + "/descuentos"), coord, descuento.formatted("60", "")).andExpect(status().isBadRequest());
         llamar(post(cuentaConf + "/descuentos"), coord, descuento.formatted("101", "x")).andExpect(status().isConflict());

@@ -12,6 +12,14 @@ public interface AsistenciaRepositorio extends JpaRepository<Asistencia, Long> {
 
     List<Asistencia> findBySesionId(Long sesionId);
 
+    /** Marcas de las sesiones del grupo, solo de sus alumnos vigentes. */
+    @Query("""
+            select a from Asistencia a
+            where a.sesion.grupo.id = :grupoId and a.inscripcion.grupo.id = :grupoId
+              and a.inscripcion.estado <> com.parroquia.catequesis.dominio.EstadoInscripcion.RETIRADO
+            """)
+    List<Asistencia> findVigentesPorGrupo(Long grupoId);
+
     /**
      * Marcas del alumno en el periodo: las de la inscripcion que lleva el grupo y las que dejo en
      * otro grupo antes de pasar al del sacramento mayor.

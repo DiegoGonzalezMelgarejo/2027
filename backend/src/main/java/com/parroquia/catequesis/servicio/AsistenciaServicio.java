@@ -38,6 +38,15 @@ public class AsistenciaServicio {
         return sesiones.findByGrupoIdOrderByFecha(grupoId);
     }
 
+    /** Toda la asistencia del grupo, para verla junta. */
+    @Transactional(readOnly = true)
+    public AsistenciaGrupoResp delGrupo(Long grupoId) {
+        List<SesionResp> lista = sesiones(grupoId).stream().map(SesionResp::de).toList().reversed();
+        return new AsistenciaGrupoResp(lista, asistencias.findVigentesPorGrupo(grupoId).stream()
+                .map(a -> new MarcaGrupoResp(a.getSesion().getId(), a.getInscripcion().getId(), a.getEstado()))
+                .toList());
+    }
+
     public Sesion guardarSesion(Long grupoId, Long sesionId, SesionReq req) {
         Grupo g = grupos.grupo(grupoId);
         Buscar.periodoAbierto(g.getPeriodo());

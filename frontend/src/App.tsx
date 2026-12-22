@@ -53,6 +53,7 @@ const FormPeriodo = parte(pantallas.periodos, "FormPeriodo");
 const Sacramentos = lazy(pantallas.sacramentos);
 const FormSacramento = parte(pantallas.sacramentos, "FormSacramento");
 const Grupos = lazy(pantallas.grupos);
+const DetalleGrupo = lazy(pantallas.detalleGrupo);
 const FormGrupo = parte(pantallas.grupos, "FormGrupo");
 const EditarGrupo = parte(pantallas.grupos, "EditarGrupo");
 const AsignarCatequista = parte(pantallas.grupos, "AsignarCatequista");
@@ -119,6 +120,7 @@ export default function App() {
           <Route element={<Solo roles={[C, K]} />}>
             <Route path="asistencia" element={<Asistencia />} />
             <Route path="trabajos" element={<Trabajos />} />
+            <Route path="grupos/:id" element={<DetalleGrupo />} />
             <Route element={<Formularios />}>
               <Route path="asistencia/sesiones/nueva" element={<FormSesion />} />
               <Route path="trabajos/nuevo" element={<FormTrabajo />} />

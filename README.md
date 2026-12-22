@@ -131,7 +131,7 @@ asistencia, notas, documentos, pagos, cálculo de aptitud y cierre del periodo. 
 | Familias y alumnos | `/api/familias`, `/api/familias/{id}/representantes`, `/api/familias/{id}/precios-especiales`, `/api/alumnos`, `GET /api/alumnos/{id}/inscripciones` |
 | Fichas | `GET /api/alumnos/{id}/fichas`, `PUT /api/alumnos/{id}/fichas/{sacramentoId}` |
 | Catequistas y usuarios | `/api/catequistas`, `/api/usuarios` |
-| Grupos | `/api/grupos?periodoId=`, `POST /api/grupos/{id}/catequistas` |
+| Grupos | `/api/grupos?periodoId=`, `POST /api/grupos/{id}/catequistas`, `GET /api/grupos/{id}/asistencia`, `GET /api/grupos/{id}/cuentas` |
 | Inscripción | `POST /api/inscripciones`, `GET /api/inscripciones?periodoId=`, `PUT /api/inscripciones/{id}/grupo`, `POST /api/inscripciones/{id}/retiro` |
 | Asistencia | `/api/grupos/{id}/sesiones`, `GET` y `PUT /api/sesiones/{id}/asistencia` |
 | Trabajos | `/api/grupos/{id}/trabajos`, `GET` y `PUT /api/trabajos/{id}/notas` |
