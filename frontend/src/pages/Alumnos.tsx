@@ -3,13 +3,19 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
 import { useFiltro } from "../filtros";
-import type { Alumno, Familia, Inscripcion } from "../types";
+import type { Alumno, Familia, Inscripcion, TipoDocumento } from "../types";
 import { Esperar, Formulario, useVolver } from "../components/Formulario";
 import {
   Aviso, Campo, Cargando, Encabezado, Vacio, fecha, nulo, useAccion, useCargar,
 } from "../components/ui";
 import { NombreSacramento } from "../components/camino";
+import { FichasSacramento } from "../components/FichasSacramento";
 import { InsigniaEstado } from "./Inscripciones";
+
+const TIPOS_DOCUMENTO: [TipoDocumento, string][] = [
+  ["RC", "Registro civil"], ["TI", "Tarjeta de identidad"], ["CC", "Cédula de ciudadanía"],
+  ["CE", "Cédula de extranjería"], ["PPT", "Permiso por protección temporal"], ["PAS", "Pasaporte"],
+];
 
 export function edad(nacimiento: string | null) {
   if (!nacimiento) return null;
@@ -78,14 +84,17 @@ export function FichaAlumno() {
           </Encabezado>
           <div className="tarjeta">
             <dl className="datos">
-              <div><dt>Documento</dt><dd>{a.documento ?? "—"}</dd></div>
+              <div><dt>Documento</dt><dd>{a.documento ? `${a.tipoDocumento ?? ""} ${a.documento}`.trim() : "—"}</dd></div>
               <div><dt>Nacimiento</dt><dd>{fecha(a.fechaNacimiento)}{a.fechaNacimiento && ` (${edad(a.fechaNacimiento)} años)`}</dd></div>
+              <div><dt>Lugar de nacimiento</dt><dd>{a.lugarNacimiento ?? "—"}</dd></div>
+              <div><dt>Padre</dt><dd>{a.nombrePadre ?? "—"}</dd></div>
+              <div><dt>Madre</dt><dd>{a.nombreMadre ?? "—"}</dd></div>
               <div><dt>Sexo</dt><dd>{a.sexo === "M" ? "Masculino" : a.sexo === "F" ? "Femenino" : "—"}</dd></div>
               <div><dt>Familia</dt><dd>{a.familiaId ? <Link to={`/familias/${a.familiaId}`}>{a.familia}</Link> : "—"}</dd></div>
               <div><dt>Colegio</dt><dd>{a.colegio ?? "—"}</dd></div>
-              <div><dt>Parroquia de bautismo</dt><dd>{a.parroquiaBautismo ?? "—"}</dd></div>
             </dl>
           </div>
+          <FichasSacramento alumnoId={a.id} />
           <div className="tarjeta">
             <h2>Historial de inscripciones</h2>
             {historial.datos.length === 0 ? (
@@ -166,7 +175,10 @@ export function FormAlumno({ a, familiaFija }: { a?: Alumno; familiaFija?: Famil
     fechaNacimiento: a?.fechaNacimiento ?? "",
     sexo: a?.sexo ?? "",
     colegio: a?.colegio ?? "",
-    parroquiaBautismo: a?.parroquiaBautismo ?? "",
+    tipoDocumento: a?.tipoDocumento ?? "",
+    lugarNacimiento: a?.lugarNacimiento ?? "",
+    nombrePadre: a?.nombrePadre ?? "",
+    nombreMadre: a?.nombreMadre ?? "",
   });
   const [familia, setFamilia] = useState<{ id: number | null; nombre: string | null }>({
     id: familiaFija?.id ?? a?.familiaId ?? null,
@@ -186,7 +198,10 @@ export function FormAlumno({ a, familiaFija }: { a?: Alumno; familiaFija?: Famil
         fechaNacimiento: nulo(f.fechaNacimiento),
         sexo: nulo(f.sexo),
         colegio: nulo(f.colegio),
-        parroquiaBautismo: nulo(f.parroquiaBautismo),
+        tipoDocumento: nulo(f.tipoDocumento),
+        lugarNacimiento: nulo(f.lugarNacimiento),
+        nombrePadre: nulo(f.nombrePadre),
+        nombreMadre: nulo(f.nombreMadre),
       };
       guardado = a ? await api.put<Alumno>(`/alumnos/${a.id}`, cuerpo) : await api.post<Alumno>("/alumnos", cuerpo);
     }).then((ok) => ok && terminar(a || familiaFija ? undefined : `/alumnos/${guardado.id}`));
@@ -196,8 +211,15 @@ export function FormAlumno({ a, familiaFija }: { a?: Alumno; familiaFija?: Famil
     <Formulario titulo={a ? "Editar alumno" : "Nuevo alumno"} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
       <Campo etiqueta="Nombres"><input value={f.nombres} onChange={set("nombres")} required /></Campo>
       <Campo etiqueta="Apellidos"><input value={f.apellidos} onChange={set("apellidos")} required /></Campo>
+      <Campo etiqueta="Tipo de documento">
+        <select value={f.tipoDocumento} onChange={set("tipoDocumento")}>
+          <option value="">—</option>
+          {TIPOS_DOCUMENTO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+      </Campo>
       <Campo etiqueta="Documento de identidad"><input value={f.documento} onChange={set("documento")} /></Campo>
       <Campo etiqueta="Fecha de nacimiento"><input type="date" value={f.fechaNacimiento} onChange={set("fechaNacimiento")} /></Campo>
+      <Campo etiqueta="Lugar de nacimiento"><input value={f.lugarNacimiento} onChange={set("lugarNacimiento")} maxLength={150} placeholder="Municipio y departamento" /></Campo>
       <Campo etiqueta="Sexo">
         <select value={f.sexo} onChange={set("sexo")}>
           <option value="">—</option>
@@ -205,8 +227,9 @@ export function FormAlumno({ a, familiaFija }: { a?: Alumno; familiaFija?: Famil
           <option value="F">Femenino</option>
         </select>
       </Campo>
+      <Campo etiqueta="Nombre del padre" ayuda="Nombres y apellidos, como en el registro civil"><input value={f.nombrePadre} onChange={set("nombrePadre")} maxLength={150} /></Campo>
+      <Campo etiqueta="Nombre de la madre" ayuda="Nombres y apellidos, como en el registro civil"><input value={f.nombreMadre} onChange={set("nombreMadre")} maxLength={150} /></Campo>
       <Campo etiqueta="Colegio"><input value={f.colegio} onChange={set("colegio")} /></Campo>
-      <Campo etiqueta="Parroquia de bautismo"><input value={f.parroquiaBautismo} onChange={set("parroquiaBautismo")} /></Campo>
       <Campo etiqueta="Familia" ayuda="Agrupa hermanos; el precio especial se asigna a la familia">
         {familiaFija ? <span>{familiaFija.nombre}</span> : (
           <BuscadorFamilia valor={familia.id} nombre={familia.nombre} onCambio={(id, nombre) => setFamilia({ id, nombre })} />

@@ -48,3 +48,7 @@ Esta identidad manda en color y tipografía; `ui-ux-pro-max` se consulta para ac
 - En el celular los controles miden 44 px. Un rol con 5 pantallas o menos navega con la barra inferior; los demás, con el menú.
 - Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--trazo-pendiente`).
 - Campos obligatorios con asterisco. Al cambiar de pantalla, el foco va al contenido.
+- **Ficha por sacramento** (`components/FichasSacramento.tsx`): una tarjeta por sacramento con símbolo, estado, datos y lo que falta.
+  Lo que falta va en texto normal; el aviso de color es solo para una condición que no se cumple.
+- Varias inscripciones del mismo alumno y periodo se cambian con el control de segmentos, arriba de los datos.
+- En formularios largos, cada bloque es un `fieldset` con su título y una línea que lo separa.

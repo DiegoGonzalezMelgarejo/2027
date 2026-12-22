@@ -14,26 +14,30 @@ public final class MovimientosDtos {
     private MovimientosDtos() {
     }
 
-    public record InscripcionReq(@NotNull Long alumnoId, @NotNull Long periodoId, @NotNull Long sacramentoId,
+    /**
+     * @param sacramentoIds uno o varios sacramentos del mismo periodo
+     * @param grupoId       un grupo del sacramento mayor entre estos y los que ya prepara
+     */
+    public record InscripcionReq(@NotNull Long alumnoId, @NotNull Long periodoId,
+                                 @NotEmpty List<@NotNull Long> sacramentoIds,
                                  Long grupoId, String observaciones) {
     }
 
-    /** @param avisos advertencias que no bloquean, por ejemplo la edad minima */
+    /**
+     * @param grupoSacramentoId sacramento del grupo al que va: el mayor de los que prepara en el periodo
+     * @param avisos            advertencias que no bloquean, por ejemplo la edad minima
+     */
     public record InscripcionResp(Long id, Long alumnoId, String alumno, Long periodoId, String periodo,
-                                  Long sacramentoId, String sacramento, Long grupoId, String grupo, LocalDate fecha,
-                                  EstadoInscripcion estado, Boolean aptitudForzada, String motivoForzado,
-                                  String observaciones, List<String> avisos) {
-        public static InscripcionResp de(Inscripcion i, List<String> avisos) {
-            Grupo g = i.getGrupo();
+                                  Long sacramentoId, String sacramento, Long grupoId, String grupo,
+                                  Long grupoSacramentoId, LocalDate fecha, EstadoInscripcion estado,
+                                  Boolean aptitudForzada, String motivoForzado, String observaciones, List<String> avisos) {
+        public static InscripcionResp de(Inscripcion i, Inscripcion conGrupo, List<String> avisos) {
+            Grupo g = conGrupo.getGrupo();
             return new InscripcionResp(i.getId(), i.getAlumno().getId(), nombre(i.getAlumno()),
                     i.getPeriodo().getId(), i.getPeriodo().getNombre(), i.getSacramento().getId(),
                     i.getSacramento().getNombre(), g == null ? null : g.getId(), g == null ? null : g.getNombre(),
-                    i.getFecha(), i.getEstado(), i.getAptitudForzada(), i.getMotivoForzado(), i.getObservaciones(),
-                    avisos);
-        }
-
-        public static InscripcionResp de(Inscripcion i) {
-            return de(i, List.of());
+                    conGrupo.getSacramento().getId(), i.getFecha(), i.getEstado(), i.getAptitudForzada(),
+                    i.getMotivoForzado(), i.getObservaciones(), avisos);
         }
     }
 
@@ -90,15 +94,26 @@ public final class MovimientosDtos {
     }
 
     public record DocumentoResp(Long id, Long requisitoPeriodoId, String requisito, boolean obligatorio,
-                                LocalDate fechaLimite, boolean entregado, LocalDate fecha, String recibidoPor) {
+                                LocalDate fechaLimite, Integer vigenciaDias, boolean entregado, boolean noAplica,
+                                LocalDate fecha, LocalDate fechaExpedicion, boolean vencido, String recibidoPor) {
         public static DocumentoResp de(DocumentoEntregado d) {
             RequisitoPeriodo rp = d.getRequisitoPeriodo();
             return new DocumentoResp(d.getId(), rp.getId(), rp.getRequisito().getNombre(), rp.isObligatorio(),
-                    rp.getFechaLimite(), d.isEntregado(), d.getFecha(), d.getRecibidoPor());
+                    rp.getFechaLimite(), rp.getVigenciaDias(), d.isEntregado(), d.isNoAplica(), d.getFecha(),
+                    d.getFechaExpedicion(), entregadoVencido(d), d.getRecibidoPor());
         }
     }
 
-    public record MarcaDocumentoReq(@NotNull Boolean entregado, LocalDate fecha) {
+    /** Al entregarlo ya habia pasado su vigencia. Es un aviso; no impide ser apto. */
+    private static boolean entregadoVencido(DocumentoEntregado d) {
+        Integer dias = d.getRequisitoPeriodo().getVigenciaDias();
+        return d.isEntregado() && dias != null && d.getFechaExpedicion() != null
+                && d.getFechaExpedicion().plusDays(dias).isBefore(d.getFecha());
+    }
+
+    /** @param noAplica true si a este alumno no se le pide; no se combina con entregado */
+    public record MarcaDocumentoReq(@NotNull Boolean entregado, LocalDate fecha, LocalDate fechaExpedicion,
+                                    Boolean noAplica) {
     }
 
     public record CargoResp(Long id, Long conceptoPagoId, String concepto, boolean obligatorio, int cuota,
@@ -115,8 +130,22 @@ public final class MovimientosDtos {
         }
     }
 
-    public record EstadoCuentaResp(Long inscripcionId, String alumno, List<CargoResp> cargos, BigDecimal total,
-                                   BigDecimal pagado, BigDecimal saldo) {
+    /** Descuento a este alumno en un concepto; el motivo queda como anotacion en su estado de cuenta. */
+    public record DescuentoReq(@NotNull Long conceptoPagoId, @NotNull @Positive BigDecimal valor,
+                               @NotBlank @Size(max = 500) String motivo) {
+    }
+
+    public record DescuentoResp(Long id, Long conceptoPagoId, String concepto, BigDecimal valor, String motivo,
+                                String autorizadoPor, LocalDate fecha) {
+        public static DescuentoResp de(Descuento d) {
+            return new DescuentoResp(d.getId(), d.getConceptoPago().getId(), d.getConceptoPago().getNombre(),
+                    d.getValor(), d.getMotivo(), d.getAutorizadoPor(), d.getFecha().toLocalDate());
+        }
+    }
+
+    public record EstadoCuentaResp(Long inscripcionId, String alumno, String sacramento, List<CargoResp> cargos,
+                                   List<DescuentoResp> descuentos, BigDecimal total, BigDecimal pagado,
+                                   BigDecimal saldo) {
     }
 
     public record PagoReq(@NotNull @Positive BigDecimal monto, LocalDate fecha, @NotNull MetodoPago metodo,
@@ -137,7 +166,7 @@ public final class MovimientosDtos {
      * @param aptoCalculado lo que dice el sistema
      * @param apto          el resultado final: la decision del coordinador si la forzo, si no el calculado
      */
-    public record AptitudResp(Long inscripcionId, Long alumnoId, String alumno, String grupo,
+    public record AptitudResp(Long inscripcionId, Long alumnoId, String alumno, String sacramento, String grupo,
                               boolean requisitosCompletos, List<String> requisitosPendientes,
                               boolean pagosAlDia, BigDecimal saldoPendiente,
                               boolean trabajosAprobados, BigDecimal promedioTrabajos, BigDecimal notaMinima,

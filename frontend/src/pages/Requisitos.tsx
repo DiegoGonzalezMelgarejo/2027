@@ -7,7 +7,7 @@ import type { Periodo, Requisito, RequisitoPeriodo } from "../types";
 import { Esperar, Formulario, encontrar, useVolver } from "../components/Formulario";
 import { SelectorSacramento } from "../components/selectores";
 import {
-  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, nulo, useAccion, useCargar,
+  Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, nulo, numONulo, useAccion, useCargar,
 } from "../components/ui";
 
 export default function Requisitos() {
@@ -24,9 +24,11 @@ export default function Requisitos() {
   );
   const accion = useAccion();
 
-  const cambiar = (rp: RequisitoPeriodo, cambios: { obligatorio?: boolean; fechaLimite?: string }) =>
+  const cambiar = (rp: RequisitoPeriodo, cambios: Partial<Pick<RequisitoPeriodo, "obligatorio" | "fechaLimite" | "vigenciaDias">>) =>
     accion.ejecutar(async () => {
-      await api.patch(`/requisitos-periodo/${rp.id}`, cambios);
+      // La API reemplaza los tres datos: se envían también los que no cambian.
+      const { obligatorio, fechaLimite, vigenciaDias } = { ...rp, ...cambios };
+      await api.patch(`/requisitos-periodo/${rp.id}`, { obligatorio, fechaLimite, vigenciaDias });
       await delPeriodo.recargar();
     });
 
@@ -53,7 +55,7 @@ export default function Requisitos() {
             {!delPeriodo.cargando && delPeriodo.datos.length === 0 && <Vacio>{sacramento?.nombre} todavía no tiene requisitos en este periodo.</Vacio>}
             {delPeriodo.datos.length > 0 && (
               <table>
-                <thead><tr><th>Documento</th><th>Obligatorio</th><th>Fecha límite</th></tr></thead>
+                <thead><tr><th>Documento</th><th>Obligatorio</th><th>Fecha límite</th><th>Vigencia</th></tr></thead>
                 <tbody>
                   {delPeriodo.datos.map((rp) => (
                     <tr key={rp.id}>
@@ -76,6 +78,18 @@ export default function Requisitos() {
                           disabled={periodo?.estado === "CERRADO"}
                           onBlur={(e) => e.target.value && e.target.value !== rp.fechaLimite && cambiar(rp, { fechaLimite: e.target.value })}
                         />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min={1}
+                          className="corto"
+                          placeholder="No vence"
+                          aria-label={`Vigencia en días de ${rp.requisito}`}
+                          defaultValue={rp.vigenciaDias ?? ""}
+                          disabled={periodo?.estado === "CERRADO"}
+                          onBlur={(e) => numONulo(e.target.value) !== rp.vigenciaDias && cambiar(rp, { vigenciaDias: numONulo(e.target.value) })}
+                        /> <span className="tenue">días</span>
                       </td>
                     </tr>
                   ))}
@@ -133,6 +147,7 @@ function FormRequisitoPeriodo({ periodo, sacramentoId, catalogo }: { periodo: Pe
   const [requisitoId, setRequisitoId] = useState("");
   const [obligatorio, setObligatorio] = useState(true);
   const [fechaLimite, setFechaLimite] = useState("");
+  const [vigencia, setVigencia] = useState("");
   const [aplicar, setAplicar] = useState(true);
   const { error, ocupado, ejecutar } = useAccion();
 
@@ -144,6 +159,7 @@ function FormRequisitoPeriodo({ periodo, sacramentoId, catalogo }: { periodo: Pe
         requisitoId: Number(requisitoId),
         obligatorio,
         fechaLimite: nulo(fechaLimite),
+        vigenciaDias: numONulo(vigencia),
         aplicarAInscritos: periodoAbierto && aplicar,
       }),
     ).then((ok) => ok && terminar());
@@ -157,6 +173,9 @@ function FormRequisitoPeriodo({ periodo, sacramentoId, catalogo }: { periodo: Pe
         </select>
       </Campo>
       <Campo etiqueta="Fecha límite"><input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></Campo>
+      <Campo etiqueta="Vigencia en días" ayuda="Ejemplo: 90 si la partida debe tener menos de 3 meses. Solo genera un aviso">
+        <input type="number" min={1} value={vigencia} onChange={(e) => setVigencia(e.target.value)} />
+      </Campo>
       <label className="check"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio para ser apto</label>
       {periodoAbierto && (
         <label className="check">

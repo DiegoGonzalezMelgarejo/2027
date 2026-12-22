@@ -11,27 +11,35 @@ para recibir el sacramento.
 
 ## Base de datos
 
-El script completo está en
-[`backend/src/main/resources/db/migration/V1__esquema_inicial.sql`](backend/src/main/resources/db/migration/V1__esquema_inicial.sql).
-La API lo aplica sola al arrancar (Flyway), pero también se puede ejecutar a mano:
+Los scripts están en [`backend/src/main/resources/db/migration/`](backend/src/main/resources/db/migration/).
+La API aplica sola al arrancar los que falten (Flyway), sin perder los datos guardados. También se pueden ejecutar a mano, en orden:
 
 ```bash
 createdb catequesis
 psql -d catequesis -f backend/src/main/resources/db/migration/V1__esquema_inicial.sql
+psql -d catequesis -f backend/src/main/resources/db/migration/V2__fichas_por_sacramento.sql
 ```
 
 La pieza central es la **inscripción**: un alumno en un sacramento durante un periodo. De ella cuelgan
 asistencias, entregas de trabajos, documentos y cargos. Así el historial de cada alumno se conserva año tras año.
+La **ficha de sacramento** guarda aparte, una vez por alumno y sacramento, los datos que piden los libros parroquiales:
+fecha, parroquia, ministro, libro, folio y número, padrinos.
 
 | Grupo | Tablas |
 |---|---|
 | Configuración | `periodo`, `sacramento`, `requisito`, `requisito_periodo`, `concepto_pago`, `cuota_concepto`, `precio_especial` |
-| Personas | `familia`, `alumno`, `representante`, `catequista`, `usuario`, `grupo`, `grupo_catequista` |
-| Movimientos | `inscripcion`, `sesion`, `asistencia`, `trabajo`, `entrega_trabajo`, `documento_entregado`, `cargo`, `pago` |
+| Personas | `familia`, `alumno`, `ficha_sacramento`, `padrino`, `representante`, `catequista`, `usuario`, `grupo`, `grupo_catequista` |
+| Movimientos | `inscripcion`, `sesion`, `asistencia`, `trabajo`, `entrega_trabajo`, `documento_entregado`, `cargo`, `descuento`, `pago` |
 | Vistas | `v_saldo_cargo`, `v_faltas_inscripcion` |
 
 ## Reglas de negocio
 
+- **Varios sacramentos**: un alumno puede preparar varios en el mismo periodo, con una inscripción, una ficha,
+  unos documentos y unos cobros por cada uno. Va a **un solo grupo, el del sacramento mayor**
+  (Bautismo < Primera Comunión < Confirmación); la asistencia y las notas de ese grupo valen para todos.
+  El resultado de apto se calcula por sacramento.
+- **Fichas**: marcar un sacramento como recibido cierra su inscripción vigente e impide volver a inscribirlo.
+  Los datos que faltan y las condiciones de los padrinos (16 años, confirmado, no ser el padre o la madre) solo avisan.
 - **Apto** = las tres condiciones del periodo:
   1. todos los requisitos **obligatorios** marcados como entregados;
   2. todas las cuotas de conceptos **obligatorios** con saldo cero (al precio normal o al especial de la familia);
@@ -41,9 +49,13 @@ asistencias, entregas de trabajos, documentos y cargos. Así el historial de cad
   Las tardanzas y las faltas justificadas no cuentan.
 - **Trabajos**: nota de 0 a 5 con un decimal. Un trabajo obligatorio sin nota cuenta como 0 cuando ya pasó su
   fecha de entrega (o no tiene fecha). Los opcionales solo cuentan si tienen nota.
-- **Documentos**: solo se marca entregado / no entregado. Se generan como pendientes al inscribir.
+- **Documentos**: se marca entregado, con su fecha de expedición, o "no aplica". Se generan como pendientes al inscribir.
+  Lo entregado vale para todos los sacramentos que el alumno prepara en el periodo. Si el documento tiene vigencia en días
+  y se entregó vencido, solo avisa.
 - **Pagos**: por alumno. Cada concepto se cobra en 1 a n cuotas; al inscribir se crea un cargo por cuota.
   Se admiten abonos parciales, sin superar el saldo.
+- **Descuento**: el coordinador puede descontar a un alumno parte de un concepto, siempre con una anotación.
+  Se resta empezando por la última cuota. Sin descuento, paga todos los sacramentos que prepara.
 - **Precio especial**: el párroco (rol coordinador) asigna a una familia un monto personalizado por concepto.
   Ese monto es **por alumno** de la familia, se reparte en las mismas cuotas y recalcula los cargos de los ya inscritos.
 - Un alumno no puede tener dos inscripciones vigentes en el mismo sacramento y periodo.
@@ -56,7 +68,7 @@ asistencias, entregas de trabajos, documentos y cargos. Así el historial de cad
 
 | Rol | Puede |
 |---|---|
-| `COORDINADOR` | Todo: configurar, inscribir, precios especiales, forzar aptitud, usuarios |
+| `COORDINADOR` | Todo: configurar, inscribir, precios especiales, descuentos, forzar aptitud, usuarios |
 | `SECRETARIA` | Familias, alumnos, inscripciones, documentos y pagos |
 | `CATEQUISTA` | Solo sus grupos: sesiones, asistencia, trabajos y notas, aptitud y alertas de su grupo |
 
@@ -117,13 +129,14 @@ asistencia, notas, documentos, pagos, cálculo de aptitud y cierre del periodo. 
 | Autenticación | `POST /api/auth/login` |
 | Configuración | `/api/periodos`, `PUT /api/periodos/{id}/estado`, `/api/sacramentos`, `/api/requisitos`, `GET /api/periodos/{id}/requisitos`, `POST /api/requisitos-periodo`, `GET /api/periodos/{id}/conceptos-pago`, `POST /api/conceptos-pago` |
 | Familias y alumnos | `/api/familias`, `/api/familias/{id}/representantes`, `/api/familias/{id}/precios-especiales`, `/api/alumnos`, `GET /api/alumnos/{id}/inscripciones` |
+| Fichas | `GET /api/alumnos/{id}/fichas`, `PUT /api/alumnos/{id}/fichas/{sacramentoId}` |
 | Catequistas y usuarios | `/api/catequistas`, `/api/usuarios` |
 | Grupos | `/api/grupos?periodoId=`, `POST /api/grupos/{id}/catequistas` |
 | Inscripción | `POST /api/inscripciones`, `GET /api/inscripciones?periodoId=`, `PUT /api/inscripciones/{id}/grupo`, `POST /api/inscripciones/{id}/retiro` |
 | Asistencia | `/api/grupos/{id}/sesiones`, `GET` y `PUT /api/sesiones/{id}/asistencia` |
 | Trabajos | `/api/grupos/{id}/trabajos`, `GET` y `PUT /api/trabajos/{id}/notas` |
 | Documentos | `GET /api/inscripciones/{id}/documentos`, `PUT /api/documentos/{id}` |
-| Pagos | `GET /api/inscripciones/{id}/estado-cuenta`, `POST /api/cargos/{id}/pagos` |
+| Pagos | `GET /api/inscripciones/{id}/estado-cuenta`, `POST /api/cargos/{id}/pagos`, `POST /api/inscripciones/{id}/descuentos`, `DELETE /api/inscripciones/{id}/descuentos/{descuentoId}` |
 | Aptitud y reportes | `GET`/`PUT /api/inscripciones/{id}/aptitud`, `POST /api/periodos/{id}/registrar-aptitud`, `GET /api/reportes/aptitud`, `GET /api/reportes/alertas-faltas` |
 
 ## Pendiente

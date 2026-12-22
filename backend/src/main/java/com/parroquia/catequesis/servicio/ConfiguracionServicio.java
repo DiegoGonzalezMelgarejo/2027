@@ -84,6 +84,9 @@ public class ConfiguracionServicio {
         Sacramento s = id == null ? new Sacramento() : Buscar.o404(sacramentos, id, "Sacramento");
         s.setNombre(req.nombre());
         s.setEdadMinima(req.edadMinima());
+        if (req.tipo() != null) {
+            s.setTipo(req.tipo());
+        }
         if (req.activo() != null) {
             s.setActivo(req.activo());
         }
@@ -123,6 +126,7 @@ public class ConfiguracionServicio {
         rp.setRequisito(Buscar.o404(requisitos, req.requisitoId(), "Requisito"));
         rp.setObligatorio(req.obligatorio() == null || req.obligatorio());
         rp.setFechaLimite(req.fechaLimite());
+        rp.setVigenciaDias(req.vigenciaDias());
         rp = requisitosPeriodo.saveAndFlush(rp);
         if (Boolean.TRUE.equals(req.aplicarAInscritos())) {
             generador.aplicarRequisitoAInscritos(rp);
@@ -130,13 +134,17 @@ public class ConfiguracionServicio {
         return rp;
     }
 
-    public RequisitoPeriodo actualizarRequisitoDelPeriodo(Long id, Boolean obligatorio, LocalDate fechaLimite) {
+    public RequisitoPeriodo actualizarRequisitoDelPeriodo(Long id, Boolean obligatorio, LocalDate fechaLimite, Integer vigenciaDias) {
+        if (vigenciaDias != null && vigenciaDias <= 0) {
+            throw new ReglaNegocioException("La vigencia debe ser de al menos un día");
+        }
         RequisitoPeriodo rp = Buscar.o404(requisitosPeriodo, id, "Requisito del periodo");
         Buscar.periodoAbierto(rp.getPeriodo());
         if (obligatorio != null) {
             rp.setObligatorio(obligatorio);
         }
         rp.setFechaLimite(fechaLimite);
+        rp.setVigenciaDias(vigenciaDias);
         return rp;
     }
 

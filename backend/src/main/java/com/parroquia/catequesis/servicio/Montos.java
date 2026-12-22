@@ -26,4 +26,16 @@ public final class Montos {
         resultado.add(total.subtract(parte.multiply(BigDecimal.valueOf(partes - 1))).setScale(2, RoundingMode.HALF_UP));
         return resultado;
     }
+
+    /** Resta el descuento empezando por la ultima cuota, sin dejar ninguna por debajo de cero. */
+    static List<BigDecimal> descontar(List<BigDecimal> cuotas, BigDecimal descuento) {
+        List<BigDecimal> resultado = new ArrayList<>(cuotas);
+        BigDecimal falta = descuento;
+        for (int i = resultado.size() - 1; i >= 0 && falta.signum() > 0; i--) {
+            BigDecimal resta = falta.min(resultado.get(i));
+            resultado.set(i, resultado.get(i).subtract(resta));
+            falta = falta.subtract(resta);
+        }
+        return resultado;
+    }
 }

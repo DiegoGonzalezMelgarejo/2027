@@ -28,4 +28,7 @@ public class RequisitoPeriodo {
     private boolean obligatorio = true;
 
     private LocalDate fechaLimite;
+
+    /** Dias que puede tener de expedido al entregarlo; null = no vence. */
+    private Integer vigenciaDias;
 }

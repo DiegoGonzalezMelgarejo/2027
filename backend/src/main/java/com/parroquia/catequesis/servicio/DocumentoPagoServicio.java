@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -21,14 +22,19 @@ public class DocumentoPagoServicio {
     private final DocumentoEntregadoRepositorio documentos;
     private final CargoRepositorio cargos;
     private final PagoRepositorio pagos;
+    private final DescuentoRepositorio descuentos;
+    private final GeneradorObligaciones generador;
     private final Acceso acceso;
 
     public DocumentoPagoServicio(InscripcionRepositorio inscripciones, DocumentoEntregadoRepositorio documentos,
-                                 CargoRepositorio cargos, PagoRepositorio pagos, Acceso acceso) {
+                                 CargoRepositorio cargos, PagoRepositorio pagos, DescuentoRepositorio descuentos,
+                                 GeneradorObligaciones generador, Acceso acceso) {
         this.inscripciones = inscripciones;
         this.documentos = documentos;
         this.cargos = cargos;
         this.pagos = pagos;
+        this.descuentos = descuentos;
+        this.generador = generador;
         this.acceso = acceso;
     }
 
@@ -44,15 +50,31 @@ public class DocumentoPagoServicio {
     public DocumentoResp marcarDocumento(Long documentoId, MarcaDocumentoReq req) {
         DocumentoEntregado d = Buscar.o404(documentos, documentoId, "Documento");
         Buscar.periodoAbierto(d.getInscripcion().getPeriodo());
-        d.setEntregado(req.entregado());
-        if (req.entregado()) {
-            d.setFecha(req.fecha() == null ? LocalDate.now() : req.fecha());
-            d.setRecibidoPor(acceso.nombreUsuario());
-        } else {
-            d.setFecha(null);
-            d.setRecibidoPor(null);
+        boolean noAplica = Boolean.TRUE.equals(req.noAplica());
+        if (noAplica && req.entregado()) {
+            throw new ReglaNegocioException("Un documento que no aplica no se puede marcar como entregado");
+        }
+        boolean cambiaEntrega = d.isEntregado() || req.entregado();
+        marcar(d, req, noAplica);
+        // Es el mismo papel para los otros sacramentos que prepara en el periodo.
+        // "No aplica" si depende del sacramento, asi que no se copia.
+        if (cambiaEntrega) {
+            Inscripcion i = d.getInscripcion();
+            documentos.findMismoDocumento(i.getAlumno().getId(), i.getPeriodo().getId(),
+                            d.getRequisitoPeriodo().getRequisito().getId(), i.getId()).stream()
+                    .filter(otro -> !otro.isNoAplica())
+                    .forEach(otro -> marcar(otro, req, false));
         }
         return DocumentoResp.de(d);
+    }
+
+    private void marcar(DocumentoEntregado d, MarcaDocumentoReq req, boolean noAplica) {
+        boolean resuelto = req.entregado() || noAplica;
+        d.setEntregado(req.entregado());
+        d.setNoAplica(noAplica);
+        d.setFecha(!resuelto ? null : req.fecha() == null ? LocalDate.now() : req.fecha());
+        d.setFechaExpedicion(req.entregado() ? req.fechaExpedicion() : null);
+        d.setRecibidoPor(resuelto ? acceso.nombreUsuario() : null);
     }
 
     @Transactional(readOnly = true)
@@ -64,8 +86,55 @@ public class DocumentoPagoServicio {
                 .toList();
         BigDecimal total = lista.stream().map(CargoResp::monto).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal pagado = lista.stream().map(CargoResp::pagado).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new EstadoCuentaResp(i.getId(), MovimientosDtos.nombre(i.getAlumno()), lista, total, pagado,
-                total.subtract(pagado));
+        return new EstadoCuentaResp(i.getId(), MovimientosDtos.nombre(i.getAlumno()), i.getSacramento().getNombre(),
+                lista, descuentos.findByInscripcionId(inscripcionId).stream().map(DescuentoResp::de).toList(),
+                total, pagado, total.subtract(pagado));
+    }
+
+    /** Un descuento por concepto: si ya habia uno, lo reemplaza. */
+    public EstadoCuentaResp darDescuento(Long inscripcionId, DescuentoReq req) {
+        Inscripcion i = editable(inscripcionId);
+        List<Cargo> delConcepto = cargos.findByInscripcionYConcepto(inscripcionId, req.conceptoPagoId());
+        if (delConcepto.isEmpty()) {
+            throw new ReglaNegocioException("El alumno no tiene cobros de ese concepto");
+        }
+        ConceptoPago concepto = delConcepto.get(0).getCuotaConcepto().getConceptoPago();
+        BigDecimal precio = generador.precioSinDescuento(i.getAlumno(), concepto);
+        if (req.valor().compareTo(precio) > 0) {
+            throw new ReglaNegocioException("El descuento no puede superar el precio, que es " + precio);
+        }
+        Descuento d = descuentos.findByInscripcionIdAndConceptoPagoId(inscripcionId, concepto.getId())
+                .orElseGet(Descuento::new);
+        d.setInscripcion(i);
+        d.setConceptoPago(concepto);
+        d.setValor(req.valor());
+        d.setMotivo(req.motivo().trim());
+        d.setAutorizadoPor(acceso.nombreUsuario());
+        d.setFecha(OffsetDateTime.now());
+        descuentos.saveAndFlush(d);
+        generador.recalcular(i, concepto);
+        return estadoCuenta(inscripcionId);
+    }
+
+    public EstadoCuentaResp quitarDescuento(Long inscripcionId, Long descuentoId) {
+        Inscripcion i = editable(inscripcionId);
+        Descuento d = Buscar.o404(descuentos, descuentoId, "Descuento");
+        if (!d.getInscripcion().getId().equals(inscripcionId)) {
+            throw new NoEncontradoException("Descuento", descuentoId);
+        }
+        descuentos.delete(d);
+        descuentos.flush();
+        generador.recalcular(i, d.getConceptoPago());
+        return estadoCuenta(inscripcionId);
+    }
+
+    private Inscripcion editable(Long inscripcionId) {
+        Inscripcion i = Buscar.o404(inscripciones, inscripcionId, "Inscripción");
+        Buscar.periodoAbierto(i.getPeriodo());
+        if (!i.isVigente()) {
+            throw new ReglaNegocioException("La inscripción está retirada");
+        }
+        return i;
     }
 
     /** Registra un pago o abono parcial a una cuota. No puede superar el saldo. */

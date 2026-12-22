@@ -27,12 +27,14 @@ const FormTrabajo = parte(pantallas.trabajos, "FormTrabajo");
 const EditarTrabajo = parte(pantallas.trabajos, "EditarTrabajo");
 const Pagos = lazy(pantallas.pagos);
 const RegistrarPago = parte(estadoCuenta, "RegistrarPago");
+const DarDescuento = parte(estadoCuenta, "DarDescuento");
 const Aptitud = lazy(pantallas.aptitud);
 const CambiarResultado = parte(panelAptitud, "CambiarResultado");
 const Alumnos = lazy(pantallas.alumnos);
 const FichaAlumno = parte(pantallas.alumnos, "FichaAlumno");
 const FormAlumno = parte(pantallas.alumnos, "FormAlumno");
 const EditarAlumno = parte(pantallas.alumnos, "EditarAlumno");
+const EditarFicha = parte(() => import("./components/FichasSacramento"), "EditarFicha");
 const Familias = lazy(pantallas.familias);
 const FichaFamilia = parte(pantallas.familias, "FichaFamilia");
 const FormFamilia = parte(pantallas.familias, "FormFamilia");
@@ -105,6 +107,7 @@ export default function App() {
               <Route path="pagos/:inscripcionId/cuotas/:cargoId" element={<RegistrarPago />} />
               <Route path="alumnos/nuevo" element={<FormAlumno />} />
               <Route path="alumnos/:id/editar" element={<EditarAlumno />} />
+              <Route path="alumnos/:id/fichas/:sacramentoId" element={<EditarFicha />} />
               <Route path="familias/nueva" element={<FormFamilia />} />
               <Route path="familias/:id/editar" element={<EditarFamilia />} />
               <Route path="familias/:id/alumnos/nuevo" element={<NuevoAlumnoDeFamilia />} />
@@ -132,6 +135,7 @@ export default function App() {
             <Route path="requisitos" element={<Requisitos />} />
             <Route path="conceptos" element={<Conceptos />} />
             <Route element={<Formularios />}>
+              <Route path="pagos/:inscripcionId/descuentos/:conceptoId" element={<DarDescuento />} />
               <Route path="aptitud/:inscripcionId/cambiar" element={<CambiarResultado />} />
               <Route path="familias/:id/precios-especiales/nuevo" element={<FormPrecio />} />
               <Route path="catequistas/nuevo" element={<FormCatequista />} />

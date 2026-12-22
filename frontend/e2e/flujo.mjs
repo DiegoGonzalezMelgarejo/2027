@@ -139,7 +139,7 @@ let fallo = false;
       await form().getByPlaceholder('Nombre, apellido o documento').fill(n);
       await form().getByRole('button', { name: 'Buscar' }).click();
       await form().getByRole('button', { name: `Pérez Gómez, ${n}` }).click();
-      await form().getByLabel('Sacramento').selectOption({ label: 'Primera Comunión' });
+      await form().getByLabel('Primera Comunión').check();
       await form().getByLabel(/^Grupo/).selectOption({ label: 'Primera Comunión · Grupo A' });
       await guardar('Inscribir');
       await page.getByRole('button', { name: 'Documentos' }).waitFor();
@@ -151,7 +151,7 @@ let fallo = false;
     await form().getByLabel('Fecha de nacimiento').fill('2022-06-01');
     await guardar();
     await page.getByRole('link', { name: 'Inscribir' }).click();
-    await form().getByLabel('Sacramento').selectOption({ label: 'Primera Comunión' });
+    await form().getByLabel('Primera Comunión').check();
     await guardar('Inscribir');
     await page.getByText(/edad mínima para Primera Comunión es 8/).waitFor();
     await shot('aviso-edad');
@@ -213,6 +213,84 @@ let fallo = false;
     await form().getByLabel('Motivo').fill('Decisión del párroco');
     await guardar();
     await filaLuis.getByText('(manual)').waitFor();
+  });
+  await paso('varios sacramentos, fichas y descuento', async () => {
+    await ir('Grupos');
+    await abrir('Nuevo grupo');
+    await form().getByLabel('Sacramento').selectOption({ label: 'Confirmación' });
+    await form().getByLabel('Nombre').fill('Grupo C');
+    await guardar();
+    await ir('Alumnos');
+    await abrir('Nuevo alumno');
+    await form().getByLabel('Nombres').fill('Juan');
+    await form().getByLabel('Apellidos').fill('Rojas');
+    await form().getByLabel('Tipo de documento').selectOption('TI');
+    await form().getByLabel('Documento de identidad').fill('1000123');
+    await form().getByLabel('Fecha de nacimiento').fill('2010-06-01');
+    await form().getByLabel('Lugar de nacimiento').fill('Tunja, Boyacá');
+    await form().getByLabel(/Nombre de la madre/).fill('Elena Rojas');
+    await guardar();
+    await page.getByRole('heading', { name: 'Fichas por sacramento' }).waitFor();
+
+    // Bautismo ya recibido, con su registro y su padrino.
+    await page.getByRole('link', { name: /ficha de Bautismo/ }).click();
+    await form().getByLabel('Ya recibió este sacramento').check();
+    await form().getByLabel('Fecha en que lo recibió').fill('2011-01-15');
+    await form().getByLabel('Parroquia', { exact: true }).fill('San Francisco');
+    await form().getByLabel('Libro').fill('12');
+    await form().getByLabel('Folio').fill('34');
+    await form().getByLabel('Número').fill('56');
+    await form().getByRole('group', { name: 'Padrino' }).getByLabel('Nombre completo').fill('Pedro Rojas');
+    await shot('ficha-formulario');
+    await guardar();
+    await page.getByText('Libro 12, folio 34, n.º 56').waitFor();
+
+    // Prepara dos sacramentos: solo se ofrecen los grupos del mayor.
+    await page.getByRole('link', { name: 'Inscribir' }).click();
+    await form().getByText('(ya lo recibió)').waitFor();
+    await form().getByLabel('Primera Comunión').check();
+    await form().getByLabel(/^Grupo/).locator('option', { hasText: 'Grupo A' }).waitFor({ state: 'attached' });
+    await form().getByLabel('Confirmación').check();
+    if (await form().getByLabel(/^Grupo/).locator('option', { hasText: 'Grupo A' }).count()) throw new Error('ofrece un grupo del sacramento menor');
+    await form().getByLabel(/^Grupo/).selectOption({ label: 'Confirmación · Grupo C' });
+    await shot('inscripcion-varios');
+    await guardar('Inscribir');
+    const otros = page.getByRole('navigation', { name: 'Sacramentos que prepara' });
+    await otros.getByRole('link', { name: 'Primera Comunión' }).click();
+    await page.getByRole('heading', { name: 'Primera Comunión' }).or(page.locator('[aria-current=page]', { hasText: 'Primera Comunión' })).first().waitFor();
+
+    // Documentos: fecha de expedición y no aplica.
+    await page.getByText('Partida de bautismo').click();
+    await page.getByLabel('Expedido el').waitFor();
+    await page.getByLabel('Expedido el').fill('2026-02-01');
+    await page.getByLabel('Expedido el').blur();
+    await page.getByRole('button', { name: 'No aplica a este alumno' }).click();
+    await page.getByRole('button', { name: 'Sí se le pide' }).waitFor();
+    await shot('documentos-varios');
+
+    // Descuento con su anotación.
+    await page.getByRole('button', { name: 'Estado de cuenta' }).click();
+    await abrir('Dar descuento');
+    await form().getByLabel(/^Descuento/).fill('20');
+    await form().getByText('Paga $ 80,00').waitFor();
+    await form().getByLabel(/^Anotación/).fill('Recibe dos sacramentos');
+    await shot('descuento-formulario');
+    await guardar();
+    await page.getByText('Descuento de $ 20,00:').waitFor();
+    await shot('descuento');
+
+    await ir('Alumnos');
+    await page.getByRole('link', { name: 'Rojas, Juan' }).click();
+    await page.getByText('Se prepara en 2027').nth(1).waitFor();
+    await shot('fichas');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot('movil-fichas');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('la ficha se desborda en el celular');
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await ir('Estado de apto');
+    await page.getByRole('row').filter({ hasText: 'Rojas, Juan' }).first().waitFor();
+    if (await page.getByRole('row').filter({ hasText: 'Rojas, Juan' }).count() !== 2) throw new Error('debe haber un resultado por sacramento');
+    await shot('aptitud-varios');
   });
   await paso('inicio coordinador', async () => {
     await ir('Inicio');

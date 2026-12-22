@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 /**
  * Calcula si un alumno es apto para recibir el sacramento. Debe cumplir las tres condiciones:
  * <ol>
- *     <li>Requisitos: todos los documentos obligatorios marcados como entregados.</li>
+ *     <li>Requisitos: todos los documentos obligatorios entregados o marcados como "no aplica".</li>
  *     <li>Pagos: todas las cuotas de conceptos obligatorios con saldo cero.</li>
  *     <li>Trabajos: promedio mayor o igual a la nota minima del periodo (3.0 por defecto).</li>
  * </ol>
@@ -41,11 +41,13 @@ public class AptitudServicio {
     private final EntregaTrabajoRepositorio entregas;
     private final AsistenciaRepositorio asistencias;
     private final GrupoRepositorio grupos;
+    private final Preparacion preparacion;
     private final Acceso acceso;
 
     public AptitudServicio(InscripcionRepositorio inscripciones, DocumentoEntregadoRepositorio documentos,
                            CargoRepositorio cargos, TrabajoRepositorio trabajos, EntregaTrabajoRepositorio entregas,
-                           AsistenciaRepositorio asistencias, GrupoRepositorio grupos, Acceso acceso) {
+                           AsistenciaRepositorio asistencias, GrupoRepositorio grupos, Preparacion preparacion,
+                           Acceso acceso) {
         this.inscripciones = inscripciones;
         this.documentos = documentos;
         this.cargos = cargos;
@@ -53,22 +55,25 @@ public class AptitudServicio {
         this.entregas = entregas;
         this.asistencias = asistencias;
         this.grupos = grupos;
+        this.preparacion = preparacion;
         this.acceso = acceso;
     }
 
     @Transactional(readOnly = true)
     public AptitudResp evaluar(Long inscripcionId) {
         Inscripcion i = Buscar.o404(inscripciones, inscripcionId, "Inscripción");
-        acceso.verificarGrupoSiCatequista(i.getGrupo());
+        acceso.verificarGrupoSiCatequista(preparacion.grupo(i));
         return evaluar(i);
     }
 
     @Transactional(readOnly = true)
     public AptitudResp evaluar(Inscripcion i) {
         Periodo periodo = i.getPeriodo();
+        // La asistencia y las notas son las del grupo, compartidas por todos los sacramentos que prepara.
+        Inscripcion conGrupo = preparacion.deGrupo(i);
 
         List<String> pendientes = documentos.findByInscripcionId(i.getId()).stream()
-                .filter(d -> d.getRequisitoPeriodo().isObligatorio() && !d.isEntregado())
+                .filter(d -> d.getRequisitoPeriodo().isObligatorio() && !d.isEntregado() && !d.isNoAplica())
                 .map(d -> d.getRequisitoPeriodo().getRequisito().getNombre())
                 .sorted()
                 .toList();
@@ -79,16 +84,16 @@ public class AptitudServicio {
                 .filter(s -> s.signum() > 0)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal promedio = promedioTrabajos(i);
+        BigDecimal promedio = promedioTrabajos(conGrupo);
         boolean trabajosOk = promedio == null || promedio.compareTo(periodo.getNotaMinima()) >= 0;
 
-        long faltas = asistencias.countByInscripcionIdAndEstado(i.getId(), EstadoAsistencia.FALTA);
+        long faltas = asistencias.contar(conGrupo, EstadoAsistencia.FALTA);
 
         boolean calculado = pendientes.isEmpty() && saldo.signum() == 0 && trabajosOk;
         boolean apto = i.getAptitudForzada() != null ? i.getAptitudForzada() : calculado;
 
         return new AptitudResp(i.getId(), i.getAlumno().getId(), MovimientosDtos.nombre(i.getAlumno()),
-                i.getGrupo() == null ? null : i.getGrupo().getNombre(),
+                i.getSacramento().getNombre(), conGrupo.getGrupo() == null ? null : conGrupo.getGrupo().getNombre(),
                 pendientes.isEmpty(), pendientes,
                 saldo.signum() == 0, saldo,
                 trabajosOk, promedio, periodo.getNotaMinima(),
@@ -129,19 +134,27 @@ public class AptitudServicio {
     /** Lista de aptos y no aptos con lo que le falta a cada uno. */
     @Transactional(readOnly = true)
     public List<AptitudResp> reporte(Long periodoId, Long sacramentoId, Long grupoId) {
+        return inscripcionesDe(periodoId, sacramentoId, grupoId).stream().map(this::evaluar).toList();
+    }
+
+    private List<Inscripcion> inscripcionesDe(Long periodoId, Long sacramentoId, Long grupoId) {
         if (acceso.esCatequista()) {
             if (grupoId == null) {
                 throw new ReglaNegocioException("Indique el grupo");
             }
             acceso.verificarGrupo(Buscar.o404(grupos, grupoId, "Grupo"));
         }
-        return inscripciones.filtrar(periodoId, sacramentoId, grupoId).stream().map(this::evaluar).toList();
+        return inscripciones.filtrar(periodoId, sacramentoId, grupoId);
     }
 
-    /** Alumnos que llegaron al numero de faltas sin justificar que genera alerta. */
+    /** Alumnos que llegaron al numero de faltas sin justificar que genera alerta, una sola vez cada uno. */
     @Transactional(readOnly = true)
     public List<AptitudResp> alertasFaltas(Long periodoId, Long sacramentoId, Long grupoId) {
-        return reporte(periodoId, sacramentoId, grupoId).stream().filter(AptitudResp::alertaFaltas).toList();
+        return inscripcionesDe(periodoId, sacramentoId, grupoId).stream()
+                .filter(i -> sacramentoId != null || preparacion.deGrupo(i) == i)
+                .map(this::evaluar)
+                .filter(AptitudResp::alertaFaltas)
+                .toList();
     }
 
     public AptitudResp forzar(Long inscripcionId, ForzarAptitudReq req) {

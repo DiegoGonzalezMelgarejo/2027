@@ -79,7 +79,7 @@ class FlujoCompletoTest {
         long alumno = id(llamar(post("/api/alumnos"), coord,
                 "{\"familiaId\":" + familia + ",\"nombres\":\"Ana\",\"apellidos\":\"IT\",\"fechaNacimiento\":\"2018-01-01\"}"));
 
-        String inscripcionJson = "{\"alumnoId\":" + alumno + ",\"periodoId\":" + periodo + ",\"sacramentoId\":2,\"grupoId\":" + grupo + "}";
+        String inscripcionJson = "{\"alumnoId\":" + alumno + ",\"periodoId\":" + periodo + ",\"sacramentoIds\":[2],\"grupoId\":" + grupo + "}";
         long inscripcion = id(llamar(post("/api/inscripciones"), coord, inscripcionJson).andExpect(status().isCreated()));
         llamar(post("/api/inscripciones"), coord, inscripcionJson).andExpect(status().isConflict());
 
@@ -149,5 +149,111 @@ class FlujoCompletoTest {
         // Cerrar el periodo bloquea cambios
         llamar(put("/api/periodos/" + periodo + "/estado"), coord, "{\"estado\":\"CERRADO\"}").andExpect(status().isOk());
         llamar(put("/api/documentos/" + documento), coord, "{\"entregado\":false}").andExpect(status().isConflict());
+    }
+
+    /** Prepara Comunion y Confirmacion a la vez: dos fichas, un solo grupo y cobro de los dos con descuento. */
+    @Test
+    void variosSacramentosEnUnSoloGrupo() throws Exception {
+        String coord = token("coordinador", "clave-de-pruebas");
+        long periodo = id(llamar(post("/api/periodos"), coord,
+                "{\"nombre\":\"IV-" + System.nanoTime() + "\",\"fechaInicio\":\"2027-03-01\",\"fechaFin\":\"2027-12-15\"}"));
+        String enPeriodo = "{\"periodoId\":" + periodo + ",";
+        long gComunion = id(llamar(post("/api/grupos"), coord, enPeriodo + "\"sacramentoId\":2,\"nombre\":\"Com\"}"));
+        long gConfirmacion = id(llamar(post("/api/grupos"), coord, enPeriodo + "\"sacramentoId\":3,\"nombre\":\"Conf\"}"));
+        long conceptoConf = 0;
+        for (int s = 2; s <= 3; s++) {
+            llamar(post("/api/requisitos-periodo"), coord, enPeriodo + "\"sacramentoId\":" + s
+                    + ",\"requisitoId\":1,\"vigenciaDias\":90}").andExpect(status().isCreated());
+            conceptoConf = id(llamar(post("/api/conceptos-pago"), coord, enPeriodo + "\"sacramentoId\":" + s
+                    + ",\"nombre\":\"Inscripción\",\"montoTotal\":100,\"numeroCuotas\":2}").andExpect(status().isCreated()));
+        }
+        long alumno = id(llamar(post("/api/alumnos"), coord, "{\"nombres\":\"Leo\",\"apellidos\":\"IV\","
+                + "\"tipoDocumento\":\"TI\",\"fechaNacimiento\":\"2012-01-01\",\"lugarNacimiento\":\"Cali\",\"nombreMadre\":\"Eva Ruiz\"}"));
+        String deAlumno = "{\"alumnoId\":" + alumno + ",\"periodoId\":" + periodo + ",";
+
+        // Empieza en Comunion, con grupo, lista y nota
+        long comunion = id(llamar(post("/api/inscripciones"), coord,
+                deAlumno + "\"sacramentoIds\":[2],\"grupoId\":" + gComunion + "}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.grupo").value("Com"))
+                .andExpect(jsonPath("$.avisos[0]").value(org.hamcrest.Matchers.containsString("bautizado"))));
+        long sesion = id(llamar(post("/api/grupos/" + gComunion + "/sesiones"), coord, "{\"fecha\":\"2027-03-06\"}"));
+        llamar(put("/api/sesiones/" + sesion + "/asistencia"), coord,
+                "{\"marcas\":[{\"inscripcionId\":" + comunion + ",\"estado\":\"FALTA\"}]}").andExpect(status().isOk());
+
+        // Ya bautizado en otra parroquia
+        llamar(put("/api/alumnos/" + alumno + "/fichas/1"), coord,
+                "{\"recibido\":true,\"fecha\":\"2012-05-01\",\"parroquia\":\"San José\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.faltantes.length()").value(0));
+        llamar(post("/api/inscripciones"), coord, deAlumno + "\"sacramentoIds\":[1]}").andExpect(status().isConflict());
+
+        // Se agrega Confirmacion: el grupo debe ser de Confirmacion y la Comunion lo comparte
+        llamar(post("/api/inscripciones"), coord,
+                deAlumno + "\"sacramentoIds\":[3],\"grupoId\":" + gComunion + "}").andExpect(status().isConflict());
+        long confirmacion = id(llamar(post("/api/inscripciones"), coord, deAlumno + "\"sacramentoIds\":[3]}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.grupo").isEmpty())
+                .andExpect(jsonPath("$.avisos[0]").value(org.hamcrest.Matchers.containsString("Sale del grupo Com"))));
+        llamar(put("/api/inscripciones/" + comunion + "/grupo"), coord, "{\"grupoId\":" + gConfirmacion + "}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.grupo").value("Conf"));
+        llamar(get("/api/inscripciones/" + confirmacion), coord, null).andExpect(jsonPath("$.grupo").value("Conf"));
+
+        // En la lista del grupo sale una vez; en el estado de apto, una por sacramento
+        long sesion2 = id(llamar(post("/api/grupos/" + gConfirmacion + "/sesiones"), coord, "{\"fecha\":\"2027-03-13\"}"));
+        llamar(get("/api/sesiones/" + sesion2 + "/asistencia"), coord, null)
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].inscripcionId").value((int) confirmacion));
+        llamar(put("/api/sesiones/" + sesion2 + "/asistencia"), coord,
+                "{\"marcas\":[{\"inscripcionId\":" + confirmacion + ",\"estado\":\"FALTA\"}]}").andExpect(status().isOk());
+        long trabajo = id(llamar(post("/api/grupos/" + gConfirmacion + "/trabajos"), coord, "{\"titulo\":\"Ensayo\"}"));
+        llamar(put("/api/trabajos/" + trabajo + "/notas"), coord,
+                "{\"notas\":[{\"inscripcionId\":" + confirmacion + ",\"nota\":4}]}").andExpect(status().isOk());
+        llamar(get("/api/reportes/aptitud?periodoId=" + periodo + "&grupoId=" + gConfirmacion), coord, null)
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].faltas").value(2)).andExpect(jsonPath("$[1].faltas").value(2))
+                .andExpect(jsonPath("$[0].promedioTrabajos").value(4.0)).andExpect(jsonPath("$[1].promedioTrabajos").value(4.0));
+
+        // La partida se entrega una vez y vale para los dos; salio hace mas de 90 dias
+        Number doc = JsonPath.read(llamar(get("/api/inscripciones/" + comunion + "/documentos"), coord, null)
+                .andReturn().getResponse().getContentAsString(), "$[0].id");
+        llamar(put("/api/documentos/" + doc), coord,
+                "{\"entregado\":true,\"fecha\":\"2027-03-10\",\"fechaExpedicion\":\"2026-10-01\"}")
+                .andExpect(jsonPath("$.vencido").value(true));
+        llamar(get("/api/inscripciones/" + confirmacion + "/documentos"), coord, null)
+                .andExpect(jsonPath("$[0].entregado").value(true));
+        llamar(put("/api/documentos/" + doc), coord, "{\"entregado\":false,\"noAplica\":true}").andExpect(status().isOk());
+        llamar(get("/api/inscripciones/" + confirmacion + "/documentos"), coord, null)
+                .andExpect(jsonPath("$[0].entregado").value(false)).andExpect(jsonPath("$[0].noAplica").value(false));
+        llamar(get("/api/inscripciones/" + comunion + "/aptitud"), coord, null)
+                .andExpect(jsonPath("$.requisitosCompletos").value(true));
+
+        // Paga los dos; el descuento sale de la ultima cuota y deja la anotacion
+        String cuentaConf = "/api/inscripciones/" + confirmacion;
+        llamar(get("/api/inscripciones/" + comunion + "/estado-cuenta"), coord, null).andExpect(jsonPath("$.saldo").value(100.00));
+        String descuento = "{\"conceptoPagoId\":" + conceptoConf + ",\"valor\":%s,\"motivo\":\"%s\"}";
+        llamar(post(cuentaConf + "/descuentos"), coord, descuento.formatted("60", "")).andExpect(status().isBadRequest());
+        llamar(post(cuentaConf + "/descuentos"), coord, descuento.formatted("101", "x")).andExpect(status().isConflict());
+        Number descuentoId = JsonPath.read(llamar(post(cuentaConf + "/descuentos"), coord,
+                descuento.formatted("60", "Dos sacramentos")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cargos[0].monto").value(40.00)).andExpect(jsonPath("$.cargos[1].monto").value(0))
+                .andExpect(jsonPath("$.descuentos[0].motivo").value("Dos sacramentos"))
+                .andReturn().getResponse().getContentAsString(), "$.descuentos[0].id");
+        llamar(delete(cuentaConf + "/descuentos/" + descuentoId), coord, null).andExpect(jsonPath("$.saldo").value(100.00));
+
+        // Ficha de Confirmacion: padrino menor y sin confirmar solo avisa; recibirla cambia la inscripcion
+        String ficha = "/api/alumnos/" + alumno + "/fichas/3";
+        String padrino = "{\"tipo\":\"PADRINO\",\"nombres\":\"Juan\",\"fechaNacimiento\":\"2015-01-01\",\"confirmado\":false}";
+        llamar(put(ficha), coord, "{\"recibido\":false,\"padrinos\":[" + padrino + "," + padrino + "]}").andExpect(status().isConflict());
+        llamar(put(ficha), coord, "{\"recibido\":true,\"fecha\":\"2999-01-01\"}").andExpect(status().isConflict());
+        llamar(put(ficha), coord, "{\"recibido\":false,\"padrinos\":[" + padrino + "]}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avisos.length()").value(2));
+        llamar(put(ficha), coord, "{\"recibido\":true,\"fecha\":\"2026-01-02\",\"padrinos\":[" + padrino + "]}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avisos.length()").value(0))
+                .andExpect(jsonPath("$.faltantes").value(org.hamcrest.Matchers.contains(
+                        "Parroquia", "Ministro", "Aviso a la parroquia de bautismo")));
+        llamar(get("/api/inscripciones/" + confirmacion), coord, null).andExpect(jsonPath("$.estado").value("RECIBIO_SACRAMENTO"));
+        llamar(put(ficha), coord, "{\"recibido\":false}").andExpect(jsonPath("$.padrinos.length()").value(0));
+        llamar(get("/api/inscripciones/" + confirmacion), coord, null).andExpect(jsonPath("$.estado").value("ACTIVO"));
+        llamar(get("/api/alumnos/" + alumno + "/fichas"), coord, null).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[1].faltantes[0]").value("Fecha de la confesión"));
     }
 }

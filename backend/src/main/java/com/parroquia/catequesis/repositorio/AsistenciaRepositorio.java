@@ -4,6 +4,7 @@ import com.parroquia.catequesis.dominio.*;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface AsistenciaRepositorio extends JpaRepository<Asistencia, Long> {
 
@@ -11,5 +12,17 @@ public interface AsistenciaRepositorio extends JpaRepository<Asistencia, Long> {
 
     List<Asistencia> findBySesionId(Long sesionId);
 
-    long countByInscripcionIdAndEstado(Long inscripcionId, EstadoAsistencia estado);
+    /**
+     * Marcas del alumno en el periodo: las de la inscripcion que lleva el grupo y las que dejo en
+     * otro grupo antes de pasar al del sacramento mayor.
+     */
+    @Query("""
+            select count(a) from Asistencia a
+            where a.estado = :estado
+              and (a.inscripcion = :conGrupo
+                   or (a.inscripcion.alumno = :#{#conGrupo.alumno} and a.inscripcion.periodo = :#{#conGrupo.periodo}
+                       and a.inscripcion.grupo is null
+                       and a.inscripcion.estado <> com.parroquia.catequesis.dominio.EstadoInscripcion.RETIRADO))
+            """)
+    long contar(Inscripcion conGrupo, EstadoAsistencia estado);
 }

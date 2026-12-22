@@ -19,7 +19,7 @@ export function PanelAptitud({ inscripcionId, puedeForzar }: { inscripcionId: nu
       {a && (
         <>
           <div className={`veredicto ${a.apto ? "si" : "no"}`}>
-            {a.apto ? "APTO" : "NO APTO"} para recibir el sacramento
+            {a.apto ? "APTO" : "NO APTO"} para recibir {a.sacramento}
             {a.aptitudForzada != null && <small> · decisión del coordinador{a.motivoForzado && `: ${a.motivoForzado}`}</small>}
           </div>
           {a.aptitudForzada != null && (
@@ -83,7 +83,7 @@ function FormForzar({ a }: { a: Aptitud }) {
   };
 
   return (
-    <Formulario titulo={`Resultado de ${a.alumno}`} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
+    <Formulario titulo={`Resultado de ${a.alumno} en ${a.sacramento}`} onGuardar={guardar} onVolver={volver} error={error} ocupado={ocupado}>
       <div className="columna-completa opciones">
         <label className="check"><input type="radio" checked={valor === "auto"} onChange={() => setValor("auto")} /> Usar el cálculo automático ({a.aptoCalculado ? "apto" : "no apto"})</label>
         <label className="check"><input type="radio" checked={valor === "si"} onChange={() => setValor("si")} /> Declarar APTO</label>

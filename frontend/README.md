@@ -24,9 +24,9 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 |---|---|:-:|:-:|:-:|
 | | Inicio (tablero; el catequista ve sus grupos y alertas) | ✓ | ✓ | ✓ |
 | Inscripción y pagos | Familias: representantes, alumnos y **precio especial por alumno** | ✓ (asigna) | ✓ (ve) | |
-| | Alumnos (buscador, ficha con historial) | ✓ | ✓ | |
-| | Inscripciones: lista, nueva inscripción, ficha con documentos, estado de cuenta y apto, cambio de grupo, retiro | ✓ | ✓ | |
-| | Pagos: caja por alumno, cuotas con saldo y vencimiento, abonos parciales | ✓ | ✓ | |
+| | Alumnos: buscador, datos, historial y **una ficha por sacramento** con su registro y padrinos | ✓ | ✓ | |
+| | Inscripciones: lista, nueva inscripción en uno o varios sacramentos, ficha con documentos, estado de cuenta y apto, cambio de grupo, retiro | ✓ | ✓ | |
+| | Pagos: caja por alumno, cuotas con saldo y vencimiento, abonos parciales, **descuento con anotación** | ✓ (descuenta) | ✓ | |
 | Catequesis | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
 | | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
@@ -49,7 +49,7 @@ src/
   cambios.ts          pregunta antes de salir con algo sin guardar
   recado.ts           lo que un formulario le informa a la pantalla a la que vuelve
   types.ts            tipos de las respuestas de la API
-  components/         layout, formularios y paneles compartidos (documentos, estado de cuenta, apto)
+  components/         layout, formularios y paneles compartidos (fichas, documentos, estado de cuenta, apto)
   pages/              una pantalla por archivo, junto con sus formularios
 e2e/flujo.mjs         prueba de punta a punta en el navegador
 ```
@@ -57,7 +57,7 @@ e2e/flujo.mjs         prueba de punta a punta en el navegador
 ## Prueba de punta a punta
 
 Recorre un periodo completo como coordinador, secretaría y catequista: configuración, familia con precio especial,
-inscripciones, documentos, pagos en cuotas, notas, tres faltas con su alerta, cambio manual de apto y la vista en celular.
+inscripciones, documentos, pagos en cuotas, varios sacramentos con fichas y descuento, notas, tres faltas con su alerta, cambio manual de apto y la vista en celular.
 Necesita la API con una base vacía:
 
 ```bash

@@ -1,7 +1,9 @@
 package com.parroquia.catequesis.web;
 
+import com.parroquia.catequesis.servicio.FichaServicio;
 import com.parroquia.catequesis.servicio.InscripcionServicio;
 import com.parroquia.catequesis.servicio.PersonasServicio;
+import com.parroquia.catequesis.web.dto.FichaDtos.*;
 import com.parroquia.catequesis.web.dto.MovimientosDtos.InscripcionResp;
 import com.parroquia.catequesis.web.dto.PersonasDtos.*;
 import jakarta.validation.Valid;
@@ -11,17 +13,19 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Familias, representantes, precios especiales, alumnos, catequistas y usuarios. */
+/** Familias, representantes, precios especiales, alumnos y sus fichas, catequistas y usuarios. */
 @RestController
 @RequestMapping("/api")
 public class PersonasControlador {
 
     private final PersonasServicio servicio;
     private final InscripcionServicio inscripciones;
+    private final FichaServicio fichas;
 
-    public PersonasControlador(PersonasServicio servicio, InscripcionServicio inscripciones) {
+    public PersonasControlador(PersonasServicio servicio, InscripcionServicio inscripciones, FichaServicio fichas) {
         this.servicio = servicio;
         this.inscripciones = inscripciones;
+        this.fichas = fichas;
     }
 
     // ---------------------------------------------------------------- familias
@@ -110,7 +114,21 @@ public class PersonasControlador {
     @GetMapping("/alumnos/{id}/inscripciones")
     @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
     public List<InscripcionResp> historial(@PathVariable Long id) {
-        return inscripciones.historialAlumno(id).stream().map(InscripcionResp::de).toList();
+        return inscripciones.historialAlumno(id);
+    }
+
+    /** Una ficha por sacramento, con los datos de los libros parroquiales. */
+    @GetMapping("/alumnos/{id}/fichas")
+    @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
+    public List<FichaResp> fichas(@PathVariable Long id) {
+        return fichas.fichas(id);
+    }
+
+    @PutMapping("/alumnos/{id}/fichas/{sacramentoId}")
+    @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
+    public FichaResp guardarFicha(@PathVariable Long id, @PathVariable Long sacramentoId,
+                                  @Valid @RequestBody FichaReq req) {
+        return fichas.guardar(id, sacramentoId, req);
     }
 
     @PostMapping("/alumnos")

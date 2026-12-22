@@ -24,6 +24,12 @@ public class DocumentoEntregado {
     @Column(nullable = false)
     private boolean entregado;
 
+    /** El documento no se le pide a este alumno; no impide ser apto. */
+    @Column(nullable = false)
+    private boolean noAplica;
+
+    private LocalDate fechaExpedicion;
+
     private LocalDate fecha;
 
     private String recibidoPor;

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, FileCheck2, NotebookPen, Wallet, type LucideIcon } 
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
-import type { Aptitud, Grupo, Inscripcion } from "../types";
+import type { Aptitud, Grupo } from "../types";
 import { useGrupos } from "../components/selectores";
 import { Palotes, Simbolo } from "../components/camino";
 import { Anillo, BarrasSacramentos, type AvanceSacramento, type Requisito } from "../components/graficos";
@@ -39,12 +39,12 @@ interface Resumen {
 }
 
 /** Recorre una sola vez el reporte y separa lo que el coordinador necesita ver. */
-function resumir(reporte: Aptitud[], inscripciones: Inscripcion[]): Resumen {
-  const sacramentoDe = new Map(inscripciones.map((i) => [i.id, i.sacramento]));
+function resumir(reporte: Aptitud[]): Resumen {
   const porSacramento = new Map<string, AvanceSacramento>();
+  const conAlerta = new Set<number>();
   const r: Resumen = { sacramentos: [], total: reporte.length, aptos: 0, alertas: [], sinDocumentos: [], conDeuda: 0, saldo: 0, sinPromedio: 0 };
   for (const a of reporte) {
-    const nombre = sacramentoDe.get(a.inscripcionId) ?? "Otros";
+    const nombre = a.sacramento;
     let s = porSacramento.get(nombre);
     if (!s) porSacramento.set(nombre, (s = { nombre, total: 0, aptos: 0, documentos: 0, pagos: 0, trabajos: 0 }));
     s.total++;
@@ -52,7 +52,11 @@ function resumir(reporte: Aptitud[], inscripciones: Inscripcion[]): Resumen {
       s.aptos++;
       r.aptos++;
     }
-    if (a.alertaFaltas) r.alertas.push(a);
+    // Las faltas son del alumno: si prepara varios sacramentos, la alerta sale una vez.
+    if (a.alertaFaltas && !conAlerta.has(a.alumnoId)) {
+      conAlerta.add(a.alumnoId);
+      r.alertas.push(a);
+    }
     if (a.requisitosCompletos) s.documentos++;
     else r.sinDocumentos.push(a);
     if (a.trabajosAprobados) s.trabajos++;
@@ -72,13 +76,7 @@ const alumnos = (n: number) => `${n} alumno${n === 1 ? "" : "s"}`;
 function Tablero() {
   const { periodo } = usePeriodo();
   const rep = useCargar<Resumen | null>(
-    async () => {
-      const [reporte, inscripciones] = await Promise.all([
-        api.get<Aptitud[]>("/reportes/aptitud", { periodoId: periodo!.id }),
-        api.get<Inscripcion[]>("/inscripciones", { periodoId: periodo!.id }),
-      ]);
-      return resumir(reporte, inscripciones);
-    },
+    async () => resumir(await api.get<Aptitud[]>("/reportes/aptitud", { periodoId: periodo!.id })),
     [periodo?.id],
     null,
   );
@@ -122,7 +120,7 @@ function Tablero() {
             <ListaCorta titulo="Alerta de faltas" vacio="Nadie llegó al límite de faltas." verTodos="/aptitud?filtro=alerta"
               items={r.alertas.map((a) => ({ id: a.inscripcionId, texto: a.alumno, extra: a.grupo ?? "Sin grupo", lado: <Palotes n={a.faltas} alerta /> }))} />
             <ListaCorta titulo="Documentos pendientes" vacio="Todos entregaron sus documentos." verTodos="/aptitud?filtro=no-aptos"
-              items={r.sinDocumentos.map((a) => ({ id: a.inscripcionId, texto: a.alumno, extra: a.requisitosPendientes.join(", ") }))} />
+              items={r.sinDocumentos.map((a) => ({ id: a.inscripcionId, texto: a.alumno, extra: `${a.sacramento}: ${a.requisitosPendientes.join(", ")}` }))} />
           </div>
         </>
       ) : null}
@@ -204,12 +202,14 @@ function InicioCatequista() {
 function TarjetaGrupo({ g }: { g: Grupo }) {
   const { periodo } = usePeriodo();
   const rep = useCargar(() => api.get<Aptitud[]>("/reportes/aptitud", { periodoId: periodo!.id, grupoId: g.id }), [g.id], []);
-  const alertas = rep.datos.filter((a) => a.alertaFaltas);
+  // Una fila por sacramento que prepara cada alumno: aquí se cuentan alumnos.
+  const porAlumno = [...new Map(rep.datos.map((a) => [a.alumnoId, a])).values()];
+  const alertas = porAlumno.filter((a) => a.alertaFaltas);
   return (
     <div className="tarjeta tarjeta-grupo">
       <Simbolo sacramento={g.sacramento} grande />
       <h2>{g.sacramento} · {g.nombre}</h2>
-      <p className="tenue">{[g.diaSemana, g.hora?.slice(0, 5), g.aula].filter(Boolean).join(" · ") || "Sin horario"}{rep.cargando || rep.error ? null : ` · ${alumnos(rep.datos.length)}`}</p>
+      <p className="tenue">{[g.diaSemana, g.hora?.slice(0, 5), g.aula].filter(Boolean).join(" · ") || "Sin horario"}{rep.cargando || rep.error ? null : ` · ${alumnos(porAlumno.length)}`}</p>
       {alertas.length > 0 && (
         <Aviso tipo="alerta">Alerta de faltas: {alertas.map((a) => `${a.alumno} (${a.faltas})`).join(", ")}</Aviso>
       )}

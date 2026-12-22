@@ -30,12 +30,13 @@ public final class ConfiguracionDtos {
     public record CambioEstadoReq(@NotNull EstadoPeriodo estado) {
     }
 
-    public record SacramentoReq(@NotBlank String nombre, @PositiveOrZero Integer edadMinima, Boolean activo) {
+    public record SacramentoReq(@NotBlank String nombre, @PositiveOrZero Integer edadMinima, TipoSacramento tipo,
+                                Boolean activo) {
     }
 
-    public record SacramentoResp(Long id, String nombre, Integer edadMinima, boolean activo) {
+    public record SacramentoResp(Long id, String nombre, Integer edadMinima, TipoSacramento tipo, boolean activo) {
         public static SacramentoResp de(Sacramento s) {
-            return new SacramentoResp(s.getId(), s.getNombre(), s.getEdadMinima(), s.isActivo());
+            return new SacramentoResp(s.getId(), s.getNombre(), s.getEdadMinima(), s.getTipo(), s.isActivo());
         }
     }
 
@@ -52,14 +53,16 @@ public final class ConfiguracionDtos {
      * @param aplicarAInscritos si es true, el documento se agrega como pendiente a los alumnos ya inscritos
      */
     public record RequisitoPeriodoReq(@NotNull Long periodoId, @NotNull Long sacramentoId, @NotNull Long requisitoId,
-                                      Boolean obligatorio, LocalDate fechaLimite, Boolean aplicarAInscritos) {
+                                      Boolean obligatorio, LocalDate fechaLimite, @Positive Integer vigenciaDias,
+                                      Boolean aplicarAInscritos) {
     }
 
     public record RequisitoPeriodoResp(Long id, Long periodoId, Long sacramentoId, Long requisitoId, String requisito,
-                                       boolean obligatorio, LocalDate fechaLimite) {
+                                       boolean obligatorio, LocalDate fechaLimite, Integer vigenciaDias) {
         public static RequisitoPeriodoResp de(RequisitoPeriodo rp) {
             return new RequisitoPeriodoResp(rp.getId(), rp.getPeriodo().getId(), rp.getSacramento().getId(),
-                    rp.getRequisito().getId(), rp.getRequisito().getNombre(), rp.isObligatorio(), rp.getFechaLimite());
+                    rp.getRequisito().getId(), rp.getRequisito().getNombre(), rp.isObligatorio(), rp.getFechaLimite(),
+                    rp.getVigenciaDias());
         }
     }
 

@@ -50,19 +50,21 @@ public final class PersonasDtos {
         }
     }
 
-    public record AlumnoReq(Long familiaId, @NotBlank String nombres, @NotBlank String apellidos, String documento,
-                            @Past LocalDate fechaNacimiento, @Pattern(regexp = "[MF]") String sexo, String colegio,
-                            String parroquiaBautismo) {
+    public record AlumnoReq(Long familiaId, @NotBlank String nombres, @NotBlank String apellidos, TipoDocumento tipoDocumento,
+                            String documento, @Past LocalDate fechaNacimiento, String lugarNacimiento,
+                            @Pattern(regexp = "[MF]") String sexo, String colegio, String nombrePadre,
+                            String nombreMadre) {
     }
 
     public record AlumnoResp(Long id, Long familiaId, String familia, String nombres, String apellidos,
-                             String documento, LocalDate fechaNacimiento, String sexo, String colegio,
-                             String parroquiaBautismo) {
+                             TipoDocumento tipoDocumento, String documento, LocalDate fechaNacimiento,
+                             String lugarNacimiento, String sexo, String colegio, String nombrePadre,
+                             String nombreMadre) {
         public static AlumnoResp de(Alumno a) {
             Familia f = a.getFamilia();
             return new AlumnoResp(a.getId(), f == null ? null : f.getId(), f == null ? null : f.getNombre(),
-                    a.getNombres(), a.getApellidos(), a.getDocumento(), a.getFechaNacimiento(), a.getSexo(),
-                    a.getColegio(), a.getParroquiaBautismo());
+                    a.getNombres(), a.getApellidos(), a.getTipoDocumento(), a.getDocumento(), a.getFechaNacimiento(),
+                    a.getLugarNacimiento(), a.getSexo(), a.getColegio(), a.getNombrePadre(), a.getNombreMadre());
         }
     }
 

@@ -49,7 +49,7 @@ export default function Pagos() {
                 <button className={a.inscripcionId === elegida ? "activa" : ""} onClick={() => setElegida(a.inscripcionId)}>
                   <b>{a.alumno}</b>
                   <div className="tenue fila-doble">
-                    <span>{a.grupo ?? "Sin grupo"}</span>
+                    <span>{a.sacramento}</span>
                     {a.pagosAlDia ? <Insignia color="verde">Al día</Insignia> : <span className="debe">Debe {dinero(a.saldoPendiente)}</span>}
                   </div>
                 </button>
@@ -61,7 +61,7 @@ export default function Pagos() {
           {actual ? (
             <>
               <div className="tarjeta-titulo">
-                <h2>{actual.alumno}</h2>
+                <h2>{actual.alumno} <span className="tenue">· {actual.sacramento}</span></h2>
                 <Link to={`/inscripciones/${actual.inscripcionId}`}>Ver inscripción</Link>
               </div>
               <PanelEstadoCuenta key={actual.inscripcionId} inscripcionId={actual.inscripcionId} editable={periodo?.estado !== "CERRADO"} />
