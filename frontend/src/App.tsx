@@ -44,6 +44,7 @@ const FormRepresentante = parte(pantallas.familias, "FormRepresentante");
 const EditarRepresentante = parte(pantallas.familias, "EditarRepresentante");
 const FormPrecio = parte(pantallas.familias, "FormPrecio");
 const Catequistas = lazy(pantallas.catequistas);
+const DetalleCatequista = lazy(pantallas.detalleCatequista);
 const FormCatequista = parte(pantallas.catequistas, "FormCatequista");
 const EditarCatequista = parte(pantallas.catequistas, "EditarCatequista");
 const Usuarios = lazy(pantallas.usuarios);
@@ -130,6 +131,7 @@ export default function App() {
 
           <Route element={<Solo roles={[C]} />}>
             <Route path="catequistas" element={<Catequistas />} />
+            <Route path="catequistas/:id" element={<DetalleCatequista />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="periodos" element={<Periodos />} />
             <Route path="sacramentos" element={<Sacramentos />} />

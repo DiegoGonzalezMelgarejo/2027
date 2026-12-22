@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api";
 import { useFiltro } from "../filtros";
 import type { Catequista } from "../types";
@@ -8,6 +8,7 @@ import { Aviso, Campo, Cargando, Encabezado, Insignia, fecha, nulo, useAccion, u
 
 export default function Catequistas() {
   const lista = useCargar(() => api.get<Catequista[]>("/catequistas"), [], []);
+  const navegar = useNavigate();
   const [filtro, setFiltro] = useFiltro("q");
   const visibles = lista.datos.filter((c) => c.nombres.toLowerCase().includes(filtro.toLowerCase()));
 
@@ -21,12 +22,12 @@ export default function Catequistas() {
       <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>
       <Cargando activo={lista.cargando} />
       <div className="tarjeta">
-        <table>
+        <table className="clicable">
           <thead><tr><th>Nombres</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Ingreso</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             {visibles.map((c) => (
-              <tr key={c.id}>
-                <td><b>{c.nombres}</b></td>
+              <tr key={c.id} onClick={(e) => !(e.target as HTMLElement).closest("a, button") && navegar(`/catequistas/${c.id}`)}>
+                <td><Link className="fila-enlace" to={`/catequistas/${c.id}`}>{c.nombres}</Link></td>
                 <td>{c.documento ?? "—"}</td>
                 <td>{c.telefono ?? "—"}</td>
                 <td>{c.correo ?? "—"}</td>

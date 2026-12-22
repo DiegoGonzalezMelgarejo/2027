@@ -319,6 +319,27 @@ let fallo = false;
     await pestana('Pagos');
     await page.getByRole('row').filter({ hasText: 'Rojas, Juan' }).nth(1).waitFor();
   });
+  await paso('detalle del catequista', async () => {
+    await ir('Catequistas');
+    await page.getByRole('row').filter({ hasText: 'Marta Ruiz' }).getByText('Activo').click();
+    await page.getByRole('heading', { name: 'Marta Ruiz' }).waitFor();
+    await page.locator('.datos div').filter({ hasText: 'Alumnos' }).first().getByText('2', { exact: true }).waitFor();
+    await page.locator('.datos div').filter({ hasText: 'Usuario del sistema' }).getByText('marta').waitFor();
+    await page.getByRole('row').filter({ hasText: 'Grupo A' }).getByText('Titular').waitFor();
+    await abrir('Editar datos');
+    await form().getByLabel('Teléfono').fill('300 111 2233');
+    await guardar();
+    await page.getByRole('link', { name: '300 111 2233' }).waitFor();
+    await shot('catequista-detalle');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot('movil-catequista-detalle');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('el detalle del catequista se sale en el celular');
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await abrir('Grupo A');
+    await page.getByRole('heading', { name: 'Primera Comunión · Grupo A' }).waitFor();
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await page.getByRole('heading', { name: 'Marta Ruiz' }).waitFor();
+  });
   await paso('inicio coordinador', async () => {
     await ir('Inicio');
     await page.getByText('Inscritos vigentes').waitFor();

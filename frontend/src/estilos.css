@@ -246,6 +246,7 @@ td .chip .btn-icono { width: 24px; min-height: 24px; }
 .datos { display: flex; flex-wrap: wrap; gap: var(--e4) var(--e7); margin: 0; }
 .datos dt { font-size: .875rem; color: var(--tinta-3); }
 .datos dd { margin: 2px 0 0; font-weight: 500; }
+.datos + .tenue { margin: var(--e4) 0 0; }
 
 .lista-simple { list-style: none; padding: 0; margin: 0; }
 .lista-simple li { padding: 10px 0; border-bottom: 1px solid var(--linea); }

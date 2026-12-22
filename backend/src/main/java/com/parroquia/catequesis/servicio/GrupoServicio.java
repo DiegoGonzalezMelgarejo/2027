@@ -39,6 +39,14 @@ public class GrupoServicio {
         return lista.stream().map(g -> GrupoResp.de(g, grupoCatequistas.findByGrupoId(g.getId()))).toList();
     }
 
+    /** Los grupos de un catequista en todos los periodos. */
+    @Transactional(readOnly = true)
+    public List<GrupoResp> delCatequista(Long catequistaId) {
+        Buscar.o404(catequistas, catequistaId, "Catequista");
+        return grupos.findHistorialCatequista(catequistaId).stream()
+                .map(g -> GrupoResp.de(g, grupoCatequistas.findByGrupoId(g.getId()))).toList();
+    }
+
     /** Busca el grupo y verifica que el usuario tenga acceso. */
     @Transactional(readOnly = true)
     public Grupo grupo(Long id) {
