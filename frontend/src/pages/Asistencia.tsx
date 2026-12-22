@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
@@ -41,6 +41,7 @@ export default function Asistencia() {
     setSesionId((actual) => (orden.some((s) => s.id === actual) ? actual : orden[0]?.id ?? null));
   }, [sesiones.datos]);
 
+  const conAlerta = useMemo(() => new Set(alertas.datos.map((a) => a.inscripcionId)), [alertas.datos]);
   const ordenadas = [...sesiones.datos].sort((a, b) => b.fecha.localeCompare(a.fecha));
   const sesion = sesiones.datos.find((s) => s.id === sesionId) ?? null;
 
@@ -60,7 +61,7 @@ export default function Asistencia() {
       )}
 
       {grupoId && (
-        <div className="dos-paneles">
+        <div className="dos-paneles asistencia">
           <div className="tarjeta panel-sesiones">
             <div className="tarjeta-titulo">
               <h2>Sesiones</h2>
@@ -85,7 +86,7 @@ export default function Asistencia() {
                 key={sesion.id}
                 sesion={sesion}
                 editable={!cerrado}
-                conAlerta={new Set(alertas.datos.map((a) => a.inscripcionId))}
+                conAlerta={conAlerta}
                 onGuardada={() => alertas.recargar()}
               />
             ) : (
@@ -166,8 +167,9 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
           </button>
         )}
       </div>
-      <p className="tenue">
-        P presente · T tarde · F falta · J justificada. Las tardanzas y las justificadas no cuentan como falta.
+      <p className="leyenda tenue">
+        {MARCAS.map((m) => <span key={m.estado}><i className={m.clase}>{m.corto}</i> {titulo(m.estado)}</span>)}
+        <span>Las tardanzas y las justificadas no cuentan como falta.</span>
       </p>
       <Aviso>{lista.error || accion.error}</Aviso>
       <Cargando activo={lista.cargando} />
@@ -176,7 +178,7 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
         {lista.datos.map((f) => (
           <li key={f.inscripcionId}>
             <div className="nombre">
-              {f.alumno} {conAlerta.has(f.inscripcionId) && <Insignia color="rojo">Alerta</Insignia>}
+              <span>{f.alumno} {conAlerta.has(f.inscripcionId) && <Insignia color="rojo">Alerta</Insignia>}</span>
               {marcas[f.inscripcionId] === "JUSTIFICADA" || obs[f.inscripcionId] ? (
                 <input className="obs" placeholder="Observación" value={obs[f.inscripcionId] ?? ""} disabled={!editable}
                   onChange={(e) => { setGuardado(false); setObs({ ...obs, [f.inscripcionId]: e.target.value }); }} />
@@ -187,6 +189,7 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
                 <button
                   key={m.estado}
                   title={titulo(m.estado)}
+                  aria-pressed={marcas[f.inscripcionId] === m.estado}
                   disabled={!editable}
                   className={`btn-marca ${m.clase} ${marcas[f.inscripcionId] === m.estado ? "elegida" : ""}`}
                   onClick={() => marcar(f.inscripcionId, m.estado)}
@@ -201,8 +204,13 @@ function TomaLista({ sesion, editable, conAlerta, onGuardada }: {
       {lista.datos.length > 0 && (
         <div className="pie-lista">
           <span className="tenue">
-            {conteo("PRESENTE")} presentes · {conteo("TARDE")} tarde · {conteo("FALTA")} faltas · {conteo("JUSTIFICADA")} justificadas
-            {sinMarcar > 0 && ` · ${sinMarcar} sin marcar`}
+            {[
+              `${conteo("PRESENTE")} presentes`,
+              `${conteo("FALTA")} faltas`,
+              conteo("TARDE") > 0 ? `${conteo("TARDE")} tarde` : null,
+              conteo("JUSTIFICADA") > 0 ? `${conteo("JUSTIFICADA")} justificadas` : null,
+              sinMarcar > 0 ? `${sinMarcar} sin marcar` : null,
+            ].filter(Boolean).join(" · ")}
           </span>
           {guardado && <Insignia color="verde">Lista guardada</Insignia>}
           {editable && (

@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { api } from "../api";
 import type { Aptitud } from "../types";
+import { Palotes } from "./camino";
 import { Aviso, Campo, Cargando, Formulario, Insignia, Modal, dinero, nulo, useAccion, useCargar } from "./ui";
 
 /** Las tres condiciones para ser apto, la alerta de faltas y la decisión manual del coordinador. */
@@ -34,7 +36,7 @@ export function PanelAptitud({ inscripcionId, puedeForzar }: { inscripcionId: nu
             </Condicion>
           </ul>
           <p>
-            Faltas sin justificar: <b>{a.faltas}</b>{" "}
+            Faltas sin justificar: <Palotes n={a.faltas} alerta={a.alertaFaltas} />{" "}
             {a.alertaFaltas && <Insignia color="rojo">Alerta de faltas</Insignia>}
             <span className="tenue"> · la asistencia solo genera aviso, no impide ser apto</span>
           </p>
@@ -58,7 +60,7 @@ export function PanelAptitud({ inscripcionId, puedeForzar }: { inscripcionId: nu
 export function Condicion({ ok, titulo, children }: { ok: boolean; titulo: string; children: React.ReactNode }) {
   return (
     <li className={ok ? "ok" : "falla"}>
-      <span className="icono">{ok ? "✓" : "✗"}</span>
+      <span className="punto">{ok ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : null}</span>
       <div><b>{titulo}</b><div className="tenue">{children}</div></div>
     </li>
   );

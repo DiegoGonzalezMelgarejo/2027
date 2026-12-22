@@ -33,7 +33,7 @@ export function PanelDocumentos({ inscripcionId, editable }: { inscripcionId: nu
                 <label className="check">
                   <input type="checkbox" checked={d.entregado} disabled={!editable || accion.ocupado} onChange={(e) => marcar(d, e.target.checked)} />
                   <span>
-                    <b>{d.requisito}</b> {d.obligatorio ? <Insignia color="ambar">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
+                    <b>{d.requisito}</b> {d.obligatorio ? <Insignia color="azul">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
                     <div className="tenue">
                       {d.entregado
                         ? `Entregado el ${fecha(d.fecha)}${d.recibidoPor ? ` · recibió ${d.recibidoPor}` : ""}`

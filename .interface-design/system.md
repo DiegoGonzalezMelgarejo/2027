@@ -1,0 +1,32 @@
+# Sistema visual de Catequesis
+
+**Para quién.** El catequista que toma lista de pie, en el celular, con el grupo esperando; la secretaria que
+cobra y recibe documentos en el despacho; el coordinador que quiere saber quién está listo y qué falta.
+**Cómo se siente.** Un libro parroquial bien llevado: claro, ordenado, tranquilo.
+
+## Elementos propios
+- **Camino al sacramento** (`components/camino.tsx`): documentos, pagos y trabajos como tres puntos unidos por una línea.
+  Punto olivo con visto = cumplido; aro color cera = falta, y el texto dice qué falta.
+- **Símbolo por sacramento**: agua (Bautismo), trigo (Comunión), fuego (Confirmación), alianza (Matrimonio).
+  Esos cuatro colores se usan solo ahí. Un sacramento nuevo usa el símbolo genérico.
+- **Palotes** para las faltas, como en la libreta de lista.
+
+## Color (variables en `frontend/src/estilos.css`)
+- Fondo `--cal`, tarjetas `--papel`, texto `--tinta` / `--tinta-2` / `--tinta-3`.
+- `--manto` (azul) es el único color de acción: botones, enlaces, selección, foco.
+- `--olivo` cumplido, `--cera` pendiente o aviso, `--granate` solo vencido, falta, error o acción peligrosa.
+  "No apto" va en gris: a mitad de periodo es lo normal, no una alarma.
+
+## Tipografía
+- Alegreya Sans 700/800 en títulos y cifras; Source Sans 3 en todo lo demás. Base 16 px, números tabulares.
+
+## Forma
+- Espacio en múltiplos de 4 (`--e1` a `--e7`). Tarjeta 24 px (16 en celular).
+- Radios: 6 controles, 10 tarjetas, 14 modales.
+- Profundidad con bordes finos; la única sombra es la del modal.
+- Botón 38 px (32 en tablas); en el celular las marcas de asistencia y el menú miden 44 px.
+- Una cifra protagonista por pantalla (aptos en Inicio, saldo en Pagos); el resto, más pequeño.
+
+## Celular
+- Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.
+- Estado de apto: cada alumno es un bloque. Las demás tablas se desplazan dentro de su tarjeta.

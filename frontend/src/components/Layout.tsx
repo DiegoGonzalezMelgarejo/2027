@@ -1,13 +1,20 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { Suspense, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
+import {
+  BadgeCheck, CalendarCheck, CalendarRange, Church, ClipboardList, FileCheck2, HandHeart, House, KeyRound, LogOut, Menu,
+  NotebookPen, Receipt, Shapes, UserRound, Users, Wallet, type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
 import type { Rol } from "../types";
-import { titulo } from "./ui";
+import { precargar } from "../rutas";
+import { LimiteError } from "./LimiteError";
+import { Cargando, titulo } from "./ui";
 
 interface Enlace {
   a: string;
   texto: string;
+  Icono: LucideIcon;
   roles: Rol[];
 }
 
@@ -17,31 +24,31 @@ export const MENU: { seccion: string; enlaces: Enlace[] }[] = [
   {
     seccion: "Periodo",
     enlaces: [
-      { a: "/", texto: "Inicio", roles: [C, S, K] },
-      { a: "/inscripciones", texto: "Inscripciones", roles: [C, S] },
-      { a: "/asistencia", texto: "Asistencia", roles: [C, K] },
-      { a: "/trabajos", texto: "Trabajos y notas", roles: [C, K] },
-      { a: "/pagos", texto: "Pagos", roles: [C, S] },
-      { a: "/aptitud", texto: "Estado de apto", roles: [C, S, K] },
+      { a: "/", texto: "Inicio", Icono: House, roles: [C, S, K] },
+      { a: "/inscripciones", texto: "Inscripciones", Icono: ClipboardList, roles: [C, S] },
+      { a: "/asistencia", texto: "Asistencia", Icono: CalendarCheck, roles: [C, K] },
+      { a: "/trabajos", texto: "Trabajos y notas", Icono: NotebookPen, roles: [C, K] },
+      { a: "/pagos", texto: "Pagos", Icono: Wallet, roles: [C, S] },
+      { a: "/aptitud", texto: "Estado de apto", Icono: BadgeCheck, roles: [C, S, K] },
     ],
   },
   {
     seccion: "Personas",
     enlaces: [
-      { a: "/alumnos", texto: "Alumnos", roles: [C, S] },
-      { a: "/familias", texto: "Familias", roles: [C, S] },
-      { a: "/catequistas", texto: "Catequistas", roles: [C] },
-      { a: "/usuarios", texto: "Usuarios", roles: [C] },
+      { a: "/alumnos", texto: "Alumnos", Icono: UserRound, roles: [C, S] },
+      { a: "/familias", texto: "Familias", Icono: Users, roles: [C, S] },
+      { a: "/catequistas", texto: "Catequistas", Icono: HandHeart, roles: [C] },
+      { a: "/usuarios", texto: "Usuarios", Icono: KeyRound, roles: [C] },
     ],
   },
   {
     seccion: "Configuración",
     enlaces: [
-      { a: "/periodos", texto: "Periodos", roles: [C] },
-      { a: "/sacramentos", texto: "Sacramentos", roles: [C] },
-      { a: "/grupos", texto: "Grupos", roles: [C] },
-      { a: "/requisitos", texto: "Requisitos", roles: [C] },
-      { a: "/conceptos", texto: "Conceptos de pago", roles: [C] },
+      { a: "/periodos", texto: "Periodos", Icono: CalendarRange, roles: [C] },
+      { a: "/sacramentos", texto: "Sacramentos", Icono: Church, roles: [C] },
+      { a: "/grupos", texto: "Grupos", Icono: Shapes, roles: [C] },
+      { a: "/requisitos", texto: "Requisitos", Icono: FileCheck2, roles: [C] },
+      { a: "/conceptos", texto: "Conceptos de pago", Icono: Receipt, roles: [C] },
     ],
   },
 ];
@@ -50,6 +57,7 @@ export default function Layout() {
   const { sesion, salir } = useAuth();
   const { periodos, periodo, elegir } = usePeriodo();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const { pathname } = useLocation();
   if (!sesion) return null;
 
   return (
@@ -63,15 +71,18 @@ export default function Layout() {
             <nav key={g.seccion}>
               <div className="seccion">{g.seccion}</div>
               {visibles.map((e) => (
-                <NavLink key={e.a} to={e.a} end={e.a === "/"}>{e.texto}</NavLink>
+                <NavLink key={e.a} to={e.a} end={e.a === "/"} onMouseEnter={() => precargar(e.a)} onFocus={() => precargar(e.a)}>
+                  <e.Icono size={18} strokeWidth={1.75} aria-hidden="true" />{e.texto}
+                </NavLink>
               ))}
             </nav>
           );
         })}
       </aside>
+      {menuAbierto ? <div className="velo" onClick={() => setMenuAbierto(false)} /> : null}
       <div className="principal">
         <header className="barra">
-          <button className="btn-icono hamburguesa" onClick={() => setMenuAbierto((v) => !v)} aria-label="Menú">☰</button>
+          <button className="btn-icono hamburguesa" onClick={() => setMenuAbierto((v) => !v)} aria-label="Menú" aria-expanded={menuAbierto}><Menu size={22} aria-hidden="true" /></button>
           <label className="periodo-actual">
             <span>Periodo</span>
             <select value={periodo?.id ?? ""} onChange={(e) => elegir(Number(e.target.value))}>
@@ -82,15 +93,19 @@ export default function Layout() {
             </select>
           </label>
           <div className="usuario">
-            <span>{sesion.nombre} · <small>{titulo(sesion.rol)}</small></span>
-            <button className="btn-sec" onClick={salir}>Salir</button>
+            <span className="quien"><b>{sesion.nombre}</b><small>{titulo(sesion.rol)}</small></span>
+            <button className="btn-plano" onClick={salir}><LogOut size={17} aria-hidden="true" />Salir</button>
           </div>
         </header>
         {periodo?.estado === "CERRADO" && (
           <div className="aviso aviso-info franja">Este periodo está cerrado: solo se puede consultar.</div>
         )}
         <main className="contenido">
-          <Outlet />
+          <LimiteError key={pathname}>
+            <Suspense fallback={<Cargando activo />}>
+              <Outlet />
+            </Suspense>
+          </LimiteError>
         </main>
       </div>
     </div>

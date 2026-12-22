@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { Sacramento } from "../types";
+import { NombreSacramento } from "../components/camino";
 import { Campo, Encabezado, Formulario, Insignia, Modal, numONulo, useAccion } from "../components/ui";
 
 export default function Sacramentos() {
@@ -19,7 +20,7 @@ export default function Sacramentos() {
           <tbody>
             {sacramentos.map((s) => (
               <tr key={s.id}>
-                <td><b>{s.nombre}</b></td>
+                <td><b><NombreSacramento nombre={s.nombre} /></b></td>
                 <td>{s.edadMinima != null ? `${s.edadMinima} años` : "—"}</td>
                 <td>{s.activo ? <Insignia color="verde">Activo</Insignia> : <Insignia color="gris">Inactivo</Insignia>}</td>
                 <td className="derecha"><button className="btn-sec" onClick={() => setEditando(s)}>Editar</button></td>

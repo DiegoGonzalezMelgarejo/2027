@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { Aptitud } from "../types";
@@ -12,7 +12,8 @@ export default function Pagos() {
   const { periodo } = usePeriodo();
   const [sacramentoId, setSacramentoId] = useState<number | "">("");
   const [texto, setTexto] = useState("");
-  const [soloDeuda, setSoloDeuda] = useState(false);
+  const [params] = useSearchParams();
+  const [soloDeuda, setSoloDeuda] = useState(params.get("deuda") === "1");
   const [elegida, setElegida] = useState<number | null>(null);
 
   // El reporte de aptitud trae, en una sola llamada, el saldo obligatorio pendiente de cada inscripción.
@@ -47,9 +48,9 @@ export default function Pagos() {
               <li key={a.inscripcionId}>
                 <button className={a.inscripcionId === elegida ? "activa" : ""} onClick={() => setElegida(a.inscripcionId)}>
                   <b>{a.alumno}</b>
-                  <div className="tenue">
-                    {a.grupo ?? "Sin grupo"} ·{" "}
-                    {a.pagosAlDia ? <Insignia color="verde">Al día</Insignia> : <Insignia color="rojo">Debe {dinero(a.saldoPendiente)}</Insignia>}
+                  <div className="tenue fila-doble">
+                    <span>{a.grupo ?? "Sin grupo"}</span>
+                    {a.pagosAlDia ? <Insignia color="verde">Al día</Insignia> : <span className="debe">Debe {dinero(a.saldoPendiente)}</span>}
                   </div>
                 </button>
               </li>

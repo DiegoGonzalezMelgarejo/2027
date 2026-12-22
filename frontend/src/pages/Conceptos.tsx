@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { ConceptoPago } from "../types";
+import { NombreSacramento } from "../components/camino";
 import { SelectorSacramento } from "../components/selectores";
 import {
   Aviso, Campo, Cargando, Encabezado, Formulario, Insignia, Modal, Vacio, dinero, fecha, nulo, useAccion, useCargar,
@@ -35,10 +36,12 @@ export default function Conceptos() {
         {lista.datos.map((c) => (
           <div className="tarjeta" key={c.id}>
             <div className="tarjeta-titulo">
-              <h2>{c.nombre}</h2>
               <div>
-                <Insignia color="azul">{nombreSac(c.sacramentoId)}</Insignia>{" "}
-                {c.obligatorio ? <Insignia color="ambar">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
+                <h2>{c.nombre}</h2>
+                <NombreSacramento nombre={nombreSac(c.sacramentoId)} />
+              </div>
+              <div>
+                {c.obligatorio ? <Insignia color="azul">Obligatorio</Insignia> : <Insignia color="gris">Opcional</Insignia>}
               </div>
             </div>
             <p className="cifra">{dinero(c.montoTotal)} <small className="tenue">por alumno, en {c.numeroCuotas} cuota{c.numeroCuotas > 1 ? "s" : ""}</small></p>

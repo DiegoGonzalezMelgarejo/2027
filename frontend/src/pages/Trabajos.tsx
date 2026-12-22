@@ -102,7 +102,7 @@ export default function Trabajos() {
         const nota = validar(v) as number | null;
         porTrabajo.set(t, [...(porTrabajo.get(t) ?? []), { inscripcionId: i, nota, fecha: nota == null ? null : hoy() }]);
       }
-      for (const [t, lista] of porTrabajo) await api.put(`/trabajos/${t}/notas`, { notas: lista });
+      await Promise.all([...porTrabajo].map(([t, lista]) => api.put(`/trabajos/${t}/notas`, { notas: lista })));
       await matriz.recargar();
       setGuardado(true);
     });
@@ -150,6 +150,7 @@ export default function Trabajos() {
                       return (
                         <td key={t.id}>
                           <input
+                            aria-label={`Nota de ${a.alumno} en ${t.titulo}`}
                             className={`nota ${mala ? "invalida" : ""} ${k in borrador && !mala ? "cambiada" : ""}`}
                             inputMode="decimal"
                             value={v}

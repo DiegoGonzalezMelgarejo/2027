@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { Catequista, Grupo, RolCatequista } from "../types";
+import { NombreSacramento } from "../components/camino";
 import { SelectorSacramento, useGrupos } from "../components/selectores";
 import {
   Aviso, Campo, Cargando, Encabezado, Formulario, Modal, Vacio, nulo, numONulo, titulo, useAccion, useCargar,
@@ -42,7 +43,7 @@ export default function Grupos() {
               {lista.map((g) => (
                 <tr key={g.id}>
                   <td><b>{g.nombre}</b></td>
-                  <td>{g.sacramento}</td>
+                  <td><NombreSacramento nombre={g.sacramento} /></td>
                   <td>{[g.diaSemana, g.hora?.slice(0, 5)].filter(Boolean).join(" ") || "—"}</td>
                   <td>{g.aula ?? "—"}</td>
                   <td>{g.cupo ?? "—"}</td>

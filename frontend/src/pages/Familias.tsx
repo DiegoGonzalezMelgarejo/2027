@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { ArrowLeft } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
@@ -35,7 +36,7 @@ export default function Familias() {
             <tbody>
               {lista.datos.map((f) => (
                 <tr key={f.id} onClick={() => navegar(`/familias/${f.id}`)}>
-                  <td><b>{f.nombre}</b></td>
+                  <td><Link className="fila-enlace" to={`/familias/${f.id}`} onClick={(e) => e.stopPropagation()}>{f.nombre}</Link></td>
                   <td>{f.direccion ?? "—"}</td>
                   <td>{f.telefono ?? "—"}</td>
                 </tr>
@@ -81,7 +82,7 @@ export function FichaFamilia() {
 
   return (
     <>
-      <p><Link to="/familias">← Familias</Link></p>
+      <Link className="volver" to="/familias"><ArrowLeft size={16} aria-hidden="true" />Familias</Link>
       <Aviso>{familia.error || accion.error}</Aviso>
       {f && (
         <>

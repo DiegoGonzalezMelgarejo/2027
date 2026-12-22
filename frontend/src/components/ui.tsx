@@ -1,4 +1,5 @@
-import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
 
 // Piezas de interfaz compartidas por todas las pantallas.
 
@@ -55,11 +56,17 @@ export function useAccion() {
 
 export function Aviso({ tipo = "error", children }: { tipo?: "error" | "info" | "ok" | "alerta"; children: ReactNode }) {
   if (!children) return null;
-  return <div className={`aviso aviso-${tipo}`}>{children}</div>;
+  return <div className={`aviso aviso-${tipo}`} role={tipo === "error" ? "alert" : "status"}>{children}</div>;
 }
 
 export function Cargando({ activo }: { activo: boolean }) {
-  return activo ? <p className="tenue">Cargando…</p> : null;
+  if (!activo) return null;
+  return (
+    <div className="esqueleto" role="status">
+      <span className="solo-lector">Cargando…</span>
+      <i /><i /><i />
+    </div>
+  );
 }
 
 export function Vacio({ children }: { children: ReactNode }) {
@@ -68,6 +75,12 @@ export function Vacio({ children }: { children: ReactNode }) {
 
 export function Insignia({ color, children }: { color: "verde" | "rojo" | "ambar" | "gris" | "azul"; children: ReactNode }) {
   return <span className={`insignia insignia-${color}`}>{children}</span>;
+}
+
+/** Barra de avance: cuánto va de un total. El dato se lee en el texto que la acompaña. */
+export function Avance({ parte, total }: { parte: number; total: number }) {
+  const fraccion = total > 0 ? Math.min(1, parte / total) : 0;
+  return <span className="avance" aria-hidden="true"><i style={{ transform: `scaleX(${fraccion})` }} /></span>;
 }
 
 export function Encabezado({ titulo, children }: { titulo: string; children?: ReactNode }) {
@@ -85,21 +98,33 @@ export function Modal({ titulo, onCerrar, children, ancho }: {
   children: ReactNode;
   ancho?: boolean;
 }) {
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [onCerrar]);
+  // <dialog> nativo: el navegador retiene el foco adentro y lo devuelve al botón que lo abrió.
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    d.querySelector<HTMLElement>(".modal-cuerpo :is(input, select)")?.focus();
+    return () => d.close();
+  }, []);
   return (
-    <div className="fondo-modal" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div className={`modal ${ancho ? "modal-ancho" : ""}`} role="dialog" aria-label={titulo}>
+    <dialog
+      ref={ref}
+      className={`modal ${ancho ? "modal-ancho" : ""}`}
+      aria-label={titulo}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCerrar();
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}
+    >
+      <div className="modal-cuerpo">
         <div className="modal-titulo">
           <h2>{titulo}</h2>
-          <button className="btn-icono" onClick={onCerrar} aria-label="Cerrar">×</button>
+          <button className="btn-icono" onClick={onCerrar} aria-label="Cerrar"><X size={20} aria-hidden="true" /></button>
         </div>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 
