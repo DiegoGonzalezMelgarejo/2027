@@ -2,7 +2,7 @@
 
 Pantallas en **React 19 + TypeScript + Vite** que consumen la API REST de `backend/`.
 Sin librerías de componentes: React Router para la navegación, CSS propio (`src/estilos.css`), íconos de Lucide y
-las fuentes Alegreya Sans y Source Sans 3 incluidas en el proyecto (no se piden a servidores externos).
+la fuente Poppins incluida en el proyecto (no se pide a servidores externos).
 El sistema visual está descrito en `../.interface-design/system.md`.
 
 ## Ejecutar en local

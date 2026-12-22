@@ -15,6 +15,7 @@ export default function Login() {
 
   return (
     <div className="login">
+      <div className="login-ventana">
       <section className="login-portada">
         <div className="marca"><Cruz /> Catequesis 2027</div>
         <ol>
@@ -46,6 +47,7 @@ export default function Login() {
         <Aviso>{error && (error.startsWith("Error 401") ? "Usuario o clave incorrectos" : error)}</Aviso>
         <button type="submit" disabled={ocupado}>{ocupado ? "Ingresando…" : "Ingresar"}</button>
       </form>
+      </div>
     </div>
   );
 }

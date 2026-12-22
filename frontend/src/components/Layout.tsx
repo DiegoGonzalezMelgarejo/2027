@@ -84,7 +84,7 @@ export default function Layout() {
     <div className={`app ${barraInferior ? "con-barra-inferior" : ""}`}>
       <a className="saltar" href="#contenido" onClick={(e) => { e.preventDefault(); contenido.current?.focus(); }}>Ir al contenido</a>
       <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} onClick={() => setMenuAbierto(false)}>
-        <div className="marca"><Cruz /> Catequesis</div>
+        <div className="marca"><Cruz /> <span>Catequesis</span></div>
         {MENU.map((g) => {
           const visibles = g.enlaces.filter((e) => e.roles.includes(sesion.rol));
           if (visibles.length === 0) return null;
@@ -93,7 +93,7 @@ export default function Layout() {
               <div className="seccion">{g.seccion}</div>
               {visibles.map((e) => (
                 <NavLink key={e.a} to={e.a} end={e.a === "/"} onMouseEnter={() => precargar(e.a)} onFocus={() => precargar(e.a)}>
-                  <e.Icono size={18} strokeWidth={1.75} aria-hidden="true" />{e.texto}
+                  <e.Icono size={20} strokeWidth={1.5} aria-hidden="true" />{e.texto}
                 </NavLink>
               ))}
             </nav>
@@ -133,7 +133,7 @@ export default function Layout() {
         <nav className="barra-inferior" aria-label="Principal">
           {propios.map((e) => (
             <NavLink key={e.a} to={e.a} end={e.a === "/"}>
-              <e.Icono size={22} strokeWidth={1.75} aria-hidden="true" />{e.corto ?? e.texto}
+              <e.Icono size={22} strokeWidth={1.5} aria-hidden="true" />{e.corto ?? e.texto}
             </NavLink>
           ))}
         </nav>

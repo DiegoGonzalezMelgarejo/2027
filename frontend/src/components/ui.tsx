@@ -186,7 +186,7 @@ export function Formulario({ onGuardar, onCancelar, error, ocupado, children, te
 
 const moneda = new Intl.NumberFormat("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const dinero = (n: number | null | undefined) => (n == null ? "—" : `$ ${moneda.format(n)}`);
+export const dinero = (n: number | null | undefined) => (n == null ? "—" : `$\u00a0${moneda.format(n)}`);
 
 export function fecha(iso: string | null | undefined) {
   if (!iso) return "—";

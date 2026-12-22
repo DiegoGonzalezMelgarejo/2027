@@ -18,7 +18,7 @@ export function Simbolo({ sacramento, grande = false }: { sacramento: string; gr
   const { clase, Icono } = SIMBOLOS.find((s) => s.patron.test(sacramento)) ?? OTRO;
   return (
     <span className={`simbolo ${clase} ${grande ? "grande" : ""}`} aria-hidden="true">
-      <Icono size={grande ? 22 : 15} strokeWidth={2} />
+      <Icono size={grande ? 20 : 13} strokeWidth={1.5} />
     </span>
   );
 }

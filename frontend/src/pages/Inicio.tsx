@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { ArrowDown, ArrowUp, FileCheck2, NotebookPen, Wallet, type LucideIcon } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
 import type { Aptitud, Grupo, Inscripcion } from "../types";
 import { useGrupos } from "../components/selectores";
 import { Palotes, Simbolo } from "../components/camino";
-import { Avance, Aviso, Cargando, Encabezado, Vacio, dinero, fecha, useCargar } from "../components/ui";
+import { Anillo, BarrasSacramentos, type AvanceSacramento, type Requisito } from "../components/graficos";
+import { Aviso, Cargando, Encabezado, Vacio, dinero, fecha, useCargar } from "../components/ui";
 
 export default function Inicio() {
   const { sesion } = useAuth();
@@ -26,7 +28,7 @@ export default function Inicio() {
 }
 
 interface Resumen {
-  sacramentos: { nombre: string; total: number; aptos: number }[];
+  sacramentos: AvanceSacramento[];
   total: number;
   aptos: number;
   alertas: Aptitud[];
@@ -39,21 +41,24 @@ interface Resumen {
 /** Recorre una sola vez el reporte y separa lo que el coordinador necesita ver. */
 function resumir(reporte: Aptitud[], inscripciones: Inscripcion[]): Resumen {
   const sacramentoDe = new Map(inscripciones.map((i) => [i.id, i.sacramento]));
-  const porSacramento = new Map<string, Resumen["sacramentos"][number]>();
+  const porSacramento = new Map<string, AvanceSacramento>();
   const r: Resumen = { sacramentos: [], total: reporte.length, aptos: 0, alertas: [], sinDocumentos: [], conDeuda: 0, saldo: 0, sinPromedio: 0 };
   for (const a of reporte) {
     const nombre = sacramentoDe.get(a.inscripcionId) ?? "Otros";
     let s = porSacramento.get(nombre);
-    if (!s) porSacramento.set(nombre, (s = { nombre, total: 0, aptos: 0 }));
+    if (!s) porSacramento.set(nombre, (s = { nombre, total: 0, aptos: 0, documentos: 0, pagos: 0, trabajos: 0 }));
     s.total++;
     if (a.apto) {
       s.aptos++;
       r.aptos++;
     }
     if (a.alertaFaltas) r.alertas.push(a);
-    if (!a.requisitosCompletos) r.sinDocumentos.push(a);
-    if (!a.trabajosAprobados) r.sinPromedio++;
-    if (!a.pagosAlDia) {
+    if (a.requisitosCompletos) s.documentos++;
+    else r.sinDocumentos.push(a);
+    if (a.trabajosAprobados) s.trabajos++;
+    else r.sinPromedio++;
+    if (a.pagosAlDia) s.pagos++;
+    else {
       r.conDeuda++;
       r.saldo += a.saldoPendiente;
     }
@@ -88,33 +93,29 @@ function Tablero() {
       <Cargando activo={rep.cargando} />
       {r && !rep.cargando ? (
         <>
-          <section className="tarjeta portada">
-            <div className="portada-cifra">
-              <p><b>{r.aptos}</b> de {r.total}</p>
-              <Link to="/aptitud?filtro=aptos">Aptos hoy</Link>
-              <Link to="/inscripciones" className="tenue">Inscritos vigentes</Link>
-            </div>
-            {r.sacramentos.length === 0 ? (
-              <Vacio>Todavía no hay alumnos inscritos. Empiece en <Link to="/inscripciones">Inscripciones</Link>.</Vacio>
-            ) : (
-              <ul className="portada-sacramentos">
-                {r.sacramentos.map((s) => (
-                  <li key={s.nombre}>
-                    <Simbolo sacramento={s.nombre} grande />
-                    <b>{s.nombre}</b>
-                    <span className="tenue">{s.aptos} de {s.total}</span>
-                    <Avance parte={s.aptos} total={s.total} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <div className="requisitos">
+            <TarjetaRequisito a="/aptitud?filtro=no-aptos" titulo="Documentos" detalle="Con todo entregado" tono="documentos"
+              total={r.total} faltan={r.sinDocumentos.length} Icono={FileCheck2} />
+            <TarjetaRequisito a="/pagos?deuda=1" titulo="Pagos" detalle="Por cobrar" tono="pagos"
+              total={r.total} faltan={r.conDeuda} valor={dinero(r.saldo)} Icono={Wallet} />
+            <TarjetaRequisito a="/aptitud?filtro=no-aptos" titulo="Trabajos" detalle={`Con promedio de ${periodo?.notaMinima} o más`} tono="trabajos"
+              total={r.total} faltan={r.sinPromedio} Icono={NotebookPen} />
+          </div>
 
-          <h2>Lo que falta en el camino</h2>
-          <div className="faltantes">
-            <Link to="/aptitud?filtro=no-aptos"><span>Documentos</span><b>{alumnos(r.sinDocumentos.length)}</b><small>sin entregar todos los obligatorios</small></Link>
-            <Link to="/pagos?deuda=1"><span>Pagos</span><b>{dinero(r.saldo)}</b><small>por cobrar a {alumnos(r.conDeuda)}</small></Link>
-            <Link to="/aptitud?filtro=no-aptos"><span>Trabajos</span><b>{alumnos(r.sinPromedio)}</b><small>por debajo de {periodo?.notaMinima} de promedio</small></Link>
+          <div className="tablero-medio">
+            <div className="tarjeta">
+              {r.sacramentos.length > 0 ? <BarrasSacramentos datos={r.sacramentos} /> : (
+                <Vacio>Todavía no hay alumnos inscritos. Empiece en <Link to="/inscripciones">Inscripciones</Link>.</Vacio>
+              )}
+            </div>
+            <div className="tarjeta aptos-hoy">
+              <h2>Aptos hoy</h2>
+              <Anillo parte={r.aptos} total={r.total} tono="trabajos" tamano={168}><b>{r.aptos}</b>de {r.total}</Anillo>
+              <div className="fila-doble">
+                <Link to="/inscripciones">Inscritos vigentes</Link>
+                <Link to="/aptitud?filtro=aptos">Ver aptos</Link>
+              </div>
+            </div>
           </div>
 
           <div className="columnas">
@@ -126,6 +127,35 @@ function Tablero() {
         </>
       ) : null}
     </>
+  );
+}
+
+/** Un requisito para ser apto: la cifra, cuántos cumplen, cuántos faltan y su anillo. */
+function TarjetaRequisito({ a, titulo, detalle, valor, total, faltan, tono, Icono }: {
+  a: string;
+  titulo: string;
+  detalle: string;
+  /** Cifra principal; si no se indica, cuántos alumnos cumplen. */
+  valor?: string;
+  total: number;
+  faltan: number;
+  tono: Requisito;
+  Icono: LucideIcon;
+}) {
+  const cumplen = total - faltan;
+  return (
+    <Link className="tarjeta" to={a}>
+      <div>
+        <h2>{titulo}</h2>
+        <small>{detalle}</small>
+        <div className="valor">{valor ?? <>{cumplen} <span>de {total}</span></>}</div>
+        <div className="flechas">
+          <span><ArrowUp className="sube" size={14} aria-hidden="true" />{cumplen} al día</span>
+          <span><ArrowDown className="baja" size={14} aria-hidden="true" />{faltan} por completar</span>
+        </div>
+      </div>
+      <Anillo parte={cumplen} total={total} tono={tono}><Icono size={24} strokeWidth={1.25} aria-hidden="true" /></Anillo>
+    </Link>
   );
 }
 

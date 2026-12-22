@@ -2,30 +2,34 @@
 
 **Para quién.** El catequista que toma lista de pie, en el celular, con el grupo esperando; la secretaria que
 cobra y recibe documentos en el despacho; el coordinador que quiere saber quién está listo y qué falta.
-**Cómo se siente.** Un libro parroquial bien llevado: claro, ordenado, tranquilo.
+**Cómo se siente.** Minimalista, según la imagen que eligió la parroquia: mucho aire, tarjetas blancas, cifras finas
+y pocos colores vivos sobre un fondo gris lila.
 
 ## Elementos propios
 - **Camino al sacramento** (`components/camino.tsx`): documentos, pagos y trabajos como tres puntos unidos por una línea.
-  Punto olivo con visto = cumplido; aro color cera = falta, y el texto dice qué falta.
+  Punto verde con visto = cumplido; aro gris vacío = falta, y el texto dice qué falta.
 - **Símbolo por sacramento**: agua (Bautismo), trigo (Comunión), fuego (Confirmación), alianza (Matrimonio).
-  Esos cuatro colores se usan solo ahí. Un sacramento nuevo usa el símbolo genérico.
+  Aro fino de color con ícono de línea adentro. Un sacramento nuevo usa el símbolo genérico.
+- **Anillos y barras** (`components/graficos.tsx`): solo datos reales, siempre con la cifra escrita.
 - **Palotes** para las faltas, como en la libreta de lista.
 
 ## Color (variables en `frontend/src/estilos.css`)
-- Fondo `--cal`, tarjetas `--papel`, texto `--tinta` / `--tinta-2` / `--tinta-3`.
-- `--manto` (azul) es el único color de acción: botones, enlaces, selección, foco.
-- `--olivo` cumplido, `--cera` pendiente o aviso, `--granate` solo vencido, falta, error o acción peligrosa.
+- Fondo `--fondo`, tarjetas `--tarjeta`, texto `--tinta` / `--tinta-2` / `--tinta-3`.
+- `--indigo` es el único color de acción: botones, enlaces, selección, foco. `--lila` es su velo.
+- Datos: documentos azul, pagos verde, trabajos índigo (`--d-*`). El color no cambia de requisito entre gráficos.
+- Estados: `--verde` cumplido, `--azul` aviso o tardanza, `--coral` solo vencido, falta, error o acción peligrosa.
   "No apto" va en gris: a mitad de periodo es lo normal, no una alarma.
+- El degradado lila y rosa se usa solo en la pantalla de ingreso.
 
 ## Tipografía
-- Alegreya Sans 700/800 en títulos y cifras; Source Sans 3 en todo lo demás. Base 16 px, números tabulares.
+- Poppins: 300 en cifras grandes, 400 en texto, 500 en títulos y nombres. Nada más grueso. Base 15 px.
 
 ## Forma
 - Espacio en múltiplos de 4 (`--e1` a `--e7`). Tarjeta 24 px (16 en celular).
-- Radios: 6 controles, 10 tarjetas, 14 modales.
-- Profundidad con bordes finos; la única sombra es la del modal.
-- Botón 38 px (32 en tablas); en el celular las marcas de asistencia y el menú miden 44 px.
-- Una cifra protagonista por pantalla (aptos en Inicio, saldo en Pagos); el resto, más pequeño.
+- Esquinas casi rectas: 4 px, 6 en ventanas. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
+- Botón 38 px (32 en tablas); en el celular los controles miden 44 px.
+- Menú de escritorio: riel de íconos de 72 px que se abre con el cursor o el teclado y muestra los nombres.
+  En tabletas táctiles queda abierto; en el celular es un panel.
 
 ## Celular
 - Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.
@@ -36,5 +40,5 @@ Esta identidad manda en color y tipografía; `ui-ux-pro-max` se consulta para ac
 - Nada se descarta sin preguntar: asistencia y notas usan `cambios.ts`; los formularios, el propio `Modal`.
 - Todo error de carga ofrece **Reintentar** (`<Aviso onReintentar>`). Quitar algo pide confirmación.
 - En el celular los controles miden 44 px. Un rol con 5 pantallas o menos navega con la barra inferior; los demás, con el menú.
-- Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--cera-trazo`, no `--cera-viva`).
+- Texto con contraste mínimo de 4.5:1; aros y bordes con significado, 3:1 (`--trazo-pendiente`).
 - Campos obligatorios con asterisco. Al cambiar de pantalla, el foco va al contenido.
