@@ -1,4 +1,6 @@
 import { useId, type ReactNode } from "react";
+import { Link } from "react-router";
+import { ArrowDown, ArrowUp, type LucideIcon } from "lucide-react";
 
 // Anillos y barras del tablero. Cada requisito conserva su color en toda la aplicación.
 
@@ -43,6 +45,35 @@ export function Anillo({ parte, total, tono, tamano = 76, children }: {
       </svg>
       <span>{children}</span>
     </span>
+  );
+}
+
+/** Un requisito para ser apto: la cifra, cuántos cumplen, cuántos faltan y su anillo. */
+export function TarjetaRequisito({ a, titulo, detalle, valor, total, faltan, tono, Icono }: {
+  a: string;
+  titulo: string;
+  detalle: string;
+  /** Cifra principal; si no se indica, cuántos alumnos cumplen. */
+  valor?: string;
+  total: number;
+  faltan: number;
+  tono: Requisito;
+  Icono: LucideIcon;
+}) {
+  const cumplen = total - faltan;
+  return (
+    <Link className="tarjeta" to={a}>
+      <div>
+        <h2>{titulo}</h2>
+        <small>{detalle}</small>
+        <div className="valor">{valor ?? <>{cumplen} <span>de {total}</span></>}</div>
+        <div className="flechas">
+          <span><ArrowUp className="sube" size={14} aria-hidden="true" />{cumplen} al día</span>
+          <span><ArrowDown className="baja" size={14} aria-hidden="true" />{faltan} por completar</span>
+        </div>
+      </div>
+      <Anillo parte={cumplen} total={total} tono={tono}><Icono size={24} strokeWidth={1.25} aria-hidden="true" /></Anillo>
+    </Link>
   );
 }
 

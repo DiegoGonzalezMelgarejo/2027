@@ -12,6 +12,9 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** Documentos entregados (solo se marcan) y estado de cuenta con registro de pagos. */
 @Service
@@ -23,17 +26,19 @@ public class DocumentoPagoServicio {
     private final CargoRepositorio cargos;
     private final PagoRepositorio pagos;
     private final DescuentoRepositorio descuentos;
+    private final GrupoRepositorio grupos;
     private final GeneradorObligaciones generador;
     private final Acceso acceso;
 
     public DocumentoPagoServicio(InscripcionRepositorio inscripciones, DocumentoEntregadoRepositorio documentos,
                                  CargoRepositorio cargos, PagoRepositorio pagos, DescuentoRepositorio descuentos,
-                                 GeneradorObligaciones generador, Acceso acceso) {
+                                 GrupoRepositorio grupos, GeneradorObligaciones generador, Acceso acceso) {
         this.inscripciones = inscripciones;
         this.documentos = documentos;
         this.cargos = cargos;
         this.pagos = pagos;
         this.descuentos = descuentos;
+        this.grupos = grupos;
         this.generador = generador;
         this.acceso = acceso;
     }
@@ -84,11 +89,38 @@ public class DocumentoPagoServicio {
                 .map(CargoResp::de)
                 .sorted(Comparator.comparing(CargoResp::concepto).thenComparing(CargoResp::cuota))
                 .toList();
-        BigDecimal total = lista.stream().map(CargoResp::monto).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal pagado = lista.stream().map(CargoResp::pagado).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = sumar(lista, CargoResp::monto);
+        BigDecimal pagado = sumar(lista, CargoResp::pagado);
         return new EstadoCuentaResp(i.getId(), MovimientosDtos.nombre(i.getAlumno()), i.getSacramento().getNombre(),
                 lista, descuentos.findByInscripcionId(inscripcionId).stream().map(DescuentoResp::de).toList(),
                 total, pagado, total.subtract(pagado));
+    }
+
+    /**
+     * Cuentas de los alumnos de un grupo, una por sacramento que preparan: tambien las inscripciones
+     * que no llevan el grupo porque lo comparten con la del sacramento mayor.
+     */
+    @Transactional(readOnly = true)
+    public List<CuentaResp> cuentasDelGrupo(Long grupoId) {
+        Grupo g = Buscar.o404(grupos, grupoId, "Grupo");
+        List<Inscripcion> delGrupo = inscripciones.filtrar(g.getPeriodo().getId(), null, grupoId);
+        if (delGrupo.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<CargoResp>> porInscripcion = cargos.findConPagos(delGrupo).stream()
+                .collect(Collectors.groupingBy(c -> c.getInscripcion().getId(),
+                        Collectors.mapping(CargoResp::de, Collectors.toList())));
+        return delGrupo.stream().map(i -> {
+            List<CargoResp> suyos = porInscripcion.getOrDefault(i.getId(), List.of());
+            return new CuentaResp(i.getId(), i.getAlumno().getId(), MovimientosDtos.nombre(i.getAlumno()),
+                    i.getSacramento().getNombre(), sumar(suyos, CargoResp::monto), sumar(suyos, CargoResp::pagado),
+                    sumar(suyos, CargoResp::saldo),
+                    sumar(suyos.stream().filter(CargoResp::vencido).toList(), CargoResp::saldo));
+        }).toList();
+    }
+
+    private static BigDecimal sumar(List<CargoResp> lista, Function<CargoResp, BigDecimal> valor) {
+        return lista.stream().map(valor).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Un descuento por concepto: si ya habia uno, lo reemplaza. */

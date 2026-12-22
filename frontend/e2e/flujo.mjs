@@ -292,6 +292,33 @@ let fallo = false;
     if (await page.getByRole('row').filter({ hasText: 'Rojas, Juan' }).count() !== 2) throw new Error('debe haber un resultado por sacramento');
     await shot('aptitud-varios');
   });
+  await paso('detalle del grupo', async () => {
+    const pestana = (nombre) => page.locator('.pestanas').getByRole('button', { name: nombre }).click();
+    await ir('Grupos');
+    await page.getByRole('row').filter({ hasText: 'Grupo A' }).getByRole('cell', { name: 'Sábado 09:00' }).click();
+    await page.getByRole('heading', { name: 'Primera Comunión · Grupo A' }).waitFor();
+    await page.getByText('Marta Ruiz').waitFor();
+    await shot('grupo-resumen');
+    await page.locator('.requisitos a').filter({ hasText: 'Pagos' }).click();
+    await page.getByRole('row').filter({ hasText: 'Luis' }).getByText('Vencido').waitFor();
+    await page.getByRole('row').filter({ hasText: 'Ana' }).getByText('Al día').waitFor();
+    await shot('grupo-pagos');
+    await pestana('Alumnos (2)');
+    await page.getByRole('link', { name: 'Pérez Gómez, Ana' }).click();
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await page.getByRole('link', { name: 'Pérez Gómez, Ana' }).waitFor();
+    await pestana('Asistencia');
+    await page.getByText('Todavía no hay sesiones').waitFor();
+    await pestana('Catequistas (1)');
+    await page.getByRole('cell', { name: 'Titular' }).waitFor();
+
+    // Juan prepara dos sacramentos: es un alumno con dos cuentas.
+    await ir('Grupos');
+    await page.getByRole('link', { name: 'Grupo C', exact: true }).click();
+    await page.getByRole('button', { name: 'Alumnos (1)' }).waitFor();
+    await pestana('Pagos');
+    await page.getByRole('row').filter({ hasText: 'Rojas, Juan' }).nth(1).waitFor();
+  });
   await paso('inicio coordinador', async () => {
     await ir('Inicio');
     await page.getByText('Inscritos vigentes').waitFor();
@@ -356,6 +383,27 @@ let fallo = false;
     await page.locator('.lateral').getByRole('link', { name: 'Estado de apto' }).click();
     await page.getByRole('row').filter({ hasText: 'Luis' }).getByText('Alerta').waitFor();
     await shot('aptitud-catequista');
+  });
+  await paso('catequista: detalle de su grupo', async () => {
+    await ir('Inicio');
+    await page.getByRole('link', { name: 'Ver grupo' }).click();
+    await page.getByRole('button', { name: 'Asistencia' }).click();
+    const luis = page.getByRole('row').filter({ hasText: 'Luis' });
+    await luis.getByText('0 %').waitFor();
+    if (await luis.getByText('F', { exact: true }).count() !== 3) throw new Error('no salen las tres faltas');
+    if (await page.getByRole('button', { name: 'Pagos' }).count()) throw new Error('la catequista ve los pagos');
+    await shot('grupo-asistencia');
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const p of ['Asistencia', /Alumnos/, 'Resumen']) {
+      await page.locator('.pestanas').getByRole('button', { name: p }).click();
+      await shot('movil-grupo-' + String(p).replace(/\W/g, ''));
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('el grupo se desborda en el celular');
+    }
+    await page.setViewportSize({ width: 1366, height: 900 });
+    // La fecha abre la lista de esa sesión, no la más reciente.
+    await page.locator('.pestanas').getByRole('button', { name: 'Asistencia' }).click();
+    await page.getByRole('link', { name: 'Abrir la lista del 04/04/2026' }).click();
+    await page.getByRole('heading', { name: /Tema 2026-04-04/ }).waitFor();
   });
   await paso('cambios sin guardar', async () => {
     await ir('Asistencia');

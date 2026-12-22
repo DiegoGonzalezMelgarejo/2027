@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowDown, ArrowUp, FileCheck2, NotebookPen, Wallet, type LucideIcon } from "lucide-react";
+import { FileCheck2, NotebookPen, Wallet } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
 import type { Aptitud, Grupo } from "../types";
 import { useGrupos } from "../components/selectores";
 import { Palotes, Simbolo } from "../components/camino";
-import { Anillo, BarrasSacramentos, type AvanceSacramento, type Requisito } from "../components/graficos";
+import { Anillo, BarrasSacramentos, TarjetaRequisito, type AvanceSacramento } from "../components/graficos";
 import { Aviso, Cargando, Encabezado, Vacio, dinero, fecha, useCargar } from "../components/ui";
 
 export default function Inicio() {
@@ -128,35 +128,6 @@ function Tablero() {
   );
 }
 
-/** Un requisito para ser apto: la cifra, cuántos cumplen, cuántos faltan y su anillo. */
-function TarjetaRequisito({ a, titulo, detalle, valor, total, faltan, tono, Icono }: {
-  a: string;
-  titulo: string;
-  detalle: string;
-  /** Cifra principal; si no se indica, cuántos alumnos cumplen. */
-  valor?: string;
-  total: number;
-  faltan: number;
-  tono: Requisito;
-  Icono: LucideIcon;
-}) {
-  const cumplen = total - faltan;
-  return (
-    <Link className="tarjeta" to={a}>
-      <div>
-        <h2>{titulo}</h2>
-        <small>{detalle}</small>
-        <div className="valor">{valor ?? <>{cumplen} <span>de {total}</span></>}</div>
-        <div className="flechas">
-          <span><ArrowUp className="sube" size={14} aria-hidden="true" />{cumplen} al día</span>
-          <span><ArrowDown className="baja" size={14} aria-hidden="true" />{faltan} por completar</span>
-        </div>
-      </div>
-      <Anillo parte={cumplen} total={total} tono={tono}><Icono size={24} strokeWidth={1.25} aria-hidden="true" /></Anillo>
-    </Link>
-  );
-}
-
 const MAXIMO = 6;
 
 function ListaCorta({ titulo, vacio, items, verTodos }: {
@@ -208,7 +179,7 @@ function TarjetaGrupo({ g }: { g: Grupo }) {
   return (
     <div className="tarjeta tarjeta-grupo">
       <Simbolo sacramento={g.sacramento} grande />
-      <h2>{g.sacramento} · {g.nombre}</h2>
+      <h2><Link className="fila-enlace" to={`/grupos/${g.id}`}>{g.sacramento} · {g.nombre}</Link></h2>
       <p className="tenue">{[g.diaSemana, g.hora?.slice(0, 5), g.aula].filter(Boolean).join(" · ") || "Sin horario"}{rep.cargando || rep.error ? null : ` · ${alumnos(porAlumno.length)}`}</p>
       {alertas.length > 0 && (
         <Aviso tipo="alerta">Alerta de faltas: {alertas.map((a) => `${a.alumno} (${a.faltas})`).join(", ")}</Aviso>
@@ -216,6 +187,7 @@ function TarjetaGrupo({ g }: { g: Grupo }) {
       <div className="botones">
         <Link className="boton" to={`/asistencia?grupoId=${g.id}`}>Tomar asistencia</Link>
         <Link className="boton btn-sec" to={`/trabajos?grupoId=${g.id}`}>Notas</Link>
+        <Link className="boton btn-sec" to={`/grupos/${g.id}`}>Ver grupo</Link>
         <Link className="boton btn-sec" to="/aptitud">Estado de apto</Link>
       </div>
     </div>

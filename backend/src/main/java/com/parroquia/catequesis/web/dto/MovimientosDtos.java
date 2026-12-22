@@ -70,6 +70,13 @@ public final class MovimientosDtos {
     public record AsistenciaResp(Long inscripcionId, String alumno, EstadoAsistencia estado, String observacion) {
     }
 
+    public record MarcaGrupoResp(Long sesionId, Long inscripcionId, EstadoAsistencia estado) {
+    }
+
+    /** Sesiones del grupo, de la mas reciente a la mas antigua, y las marcas de sus alumnos vigentes. */
+    public record AsistenciaGrupoResp(List<SesionResp> sesiones, List<MarcaGrupoResp> marcas) {
+    }
+
     public record TrabajoReq(@NotBlank String titulo, String descripcion, LocalDate fechaEntrega, Boolean obligatorio) {
     }
 
@@ -146,6 +153,11 @@ public final class MovimientosDtos {
     public record EstadoCuentaResp(Long inscripcionId, String alumno, String sacramento, List<CargoResp> cargos,
                                    List<DescuentoResp> descuentos, BigDecimal total, BigDecimal pagado,
                                    BigDecimal saldo) {
+    }
+
+    /** Totales de una inscripcion, con todos sus cobros, tambien los opcionales. */
+    public record CuentaResp(Long inscripcionId, Long alumnoId, String alumno, String sacramento, BigDecimal total,
+                             BigDecimal pagado, BigDecimal saldo, BigDecimal vencido) {
     }
 
     public record PagoReq(@NotNull @Positive BigDecimal monto, LocalDate fecha, @NotNull MetodoPago metodo,

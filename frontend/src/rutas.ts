@@ -14,6 +14,7 @@ export const pantallas = {
   periodos: () => import("./pages/Periodos"),
   sacramentos: () => import("./pages/Sacramentos"),
   grupos: () => import("./pages/Grupos"),
+  detalleGrupo: () => import("./pages/DetalleGrupo"),
   requisitos: () => import("./pages/Requisitos"),
   conceptos: () => import("./pages/Conceptos"),
 };

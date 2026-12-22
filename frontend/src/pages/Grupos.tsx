@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api";
 import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
@@ -16,6 +16,7 @@ export default function Grupos() {
   const grupos = useGrupos();
   const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
   const accion = useAccion();
+  const navegar = useNavigate();
   const cerrado = periodo?.estado === "CERRADO";
 
   const lista = sacramentoId ? grupos.datos.filter((g) => g.sacramentoId === sacramentoId) : grupos.datos;
@@ -39,12 +40,12 @@ export default function Grupos() {
       {!grupos.cargando && lista.length === 0 && <Vacio>No hay grupos en este periodo.</Vacio>}
       {lista.length > 0 && (
         <div className="tarjeta">
-          <table>
+          <table className="clicable">
             <thead><tr><th>Grupo</th><th>Sacramento</th><th>Horario</th><th>Aula</th><th>Cupo</th><th>Catequistas</th><th></th></tr></thead>
             <tbody>
               {lista.map((g) => (
-                <tr key={g.id}>
-                  <td><b>{g.nombre}</b></td>
+                <tr key={g.id} onClick={(e) => !(e.target as HTMLElement).closest("a, button") && navegar(`/grupos/${g.id}`)}>
+                  <td><Link className="fila-enlace" to={`/grupos/${g.id}`}>{g.nombre}</Link></td>
                   <td><NombreSacramento nombre={g.sacramento} /></td>
                   <td>{[g.diaSemana, g.hora?.slice(0, 5)].filter(Boolean).join(" ") || "—"}</td>
                   <td>{g.aula ?? "—"}</td>

@@ -219,6 +219,12 @@ export interface AsistenciaFila {
   observacion: string | null;
 }
 
+/** Asistencia de todo el grupo: sesiones de la más reciente a la más antigua y las marcas de sus alumnos. */
+export interface AsistenciaGrupo {
+  sesiones: Sesion[];
+  marcas: { sesionId: number; inscripcionId: number; estado: EstadoAsistencia }[];
+}
+
 export interface Trabajo {
   id: number;
   grupoId: number;
@@ -283,6 +289,18 @@ export interface EstadoCuenta {
   total: number;
   pagado: number;
   saldo: number;
+}
+
+/** Totales de una inscripción, con todos sus cobros, también los opcionales. */
+export interface Cuenta {
+  inscripcionId: number;
+  alumnoId: number;
+  alumno: string;
+  sacramento: string;
+  total: number;
+  pagado: number;
+  saldo: number;
+  vencido: number;
 }
 
 export interface Pago {

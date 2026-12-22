@@ -31,6 +31,7 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 | | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
 | | Grupos y asignación de catequistas, Catequistas | ✓ | | |
+| | Detalle del grupo: resumen, alumnos, asistencia por sesión, catequistas y **pagos** (solo coordinador) | ✓ | | ✓ (su grupo, sin pagos) |
 | Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Documentos a pedir por sacramento y periodo, Cobros y cuotas, Usuarios | ✓ | | |
 
 Crear y modificar se hace siempre en una pantalla propia con su dirección (`/alumnos/nuevo`, `/grupos/3/editar`…), sin modales.
