@@ -42,6 +42,12 @@ public class GrupoControlador {
         return grupos.detalle(id);
     }
 
+    @GetMapping("/catequistas/{id}/grupos")
+    @PreAuthorize("hasRole('COORDINADOR')")
+    public List<GrupoResp> gruposDelCatequista(@PathVariable Long id) {
+        return grupos.delCatequista(id);
+    }
+
     @PostMapping("/grupos")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('COORDINADOR')")

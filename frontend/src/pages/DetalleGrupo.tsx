@@ -4,6 +4,7 @@ import { ArrowLeft, FileCheck2, NotebookPen, Wallet } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { usePeriodo } from "../periodo";
+import { asistentes, asistio, horario, porcentaje, type Asistente } from "../grupo";
 import { dejarRecado } from "../recado";
 import type { Aptitud, AsistenciaGrupo, Catequista, Cuenta, EstadoAsistencia, Grupo } from "../types";
 import { Camino, NombreSacramento, Palotes } from "../components/camino";
@@ -25,36 +26,6 @@ interface Datos {
   /** Teléfono y correo; solo los consulta el coordinador. */
   contactos: Catequista[];
 }
-
-/** Una fila por alumno, aunque prepare varios sacramentos. La asistencia va en la inscripción que lleva el grupo. */
-interface Asistente {
-  alumnoId: number;
-  alumno: string;
-  faltas: number;
-  alerta: boolean;
-  marcas: Map<number, EstadoAsistencia>;
-}
-
-function asistentes({ reporte, asistencia }: Datos): Asistente[] {
-  const alumnos = new Map<number, Asistente>();
-  const porInscripcion = new Map<number, Asistente>();
-  for (const a of reporte) {
-    let x = alumnos.get(a.alumnoId);
-    if (!x) alumnos.set(a.alumnoId, (x = { alumnoId: a.alumnoId, alumno: a.alumno, faltas: a.faltas, alerta: a.alertaFaltas, marcas: new Map() }));
-    porInscripcion.set(a.inscripcionId, x);
-  }
-  for (const m of asistencia.marcas) porInscripcion.get(m.inscripcionId)?.marcas.set(m.sesionId, m.estado);
-  return [...alumnos.values()];
-}
-
-const asistio = (e: EstadoAsistencia | undefined) => e === "PRESENTE" || e === "TARDE";
-
-/** Porcentaje de las listas tomadas en que estuvo presente, a tiempo o tarde. */
-function porcentaje(marcas: EstadoAsistencia[]) {
-  return marcas.length === 0 ? "—" : `${Math.round((marcas.filter(asistio).length / marcas.length) * 100)} %`;
-}
-
-const horario = (g: Grupo) => [g.diaSemana, g.hora?.slice(0, 5)].filter(Boolean).join(" ") || "—";
 
 export default function DetalleGrupo() {
   const { id } = useParams();
@@ -299,7 +270,7 @@ function Catequistas({ d: { g, contactos }, editable, coordina, recargar }: {
                 const contacto = contactos.find((x) => x.id === c.catequistaId);
                 return (
                   <tr key={c.catequistaId}>
-                    <td><b>{c.nombres}</b></td>
+                    <td>{coordina ? <Link className="fila-enlace" to={`/catequistas/${c.catequistaId}`}>{c.nombres}</Link> : <b>{c.nombres}</b>}</td>
                     <td>{titulo(c.rol)}</td>
                     {coordina && <><td>{contacto?.telefono ?? "—"}</td><td>{contacto?.correo ?? "—"}</td></>}
                     {editable && <td className="derecha"><button className="btn-peligro" disabled={accion.ocupado} aria-label={`Quitar a ${c.nombres}`} onClick={() => quitar(c)}>Quitar</button></td>}

@@ -150,6 +150,14 @@ class FlujoCompletoTest {
         llamar(get("/api/grupos/" + ajeno + "/asistencia"), cat, null).andExpect(status().isForbidden());
         llamar(get("/api/grupos/" + ajeno + "/cuentas"), coord, null).andExpect(jsonPath("$.length()").value(0));
 
+        // Detalle del catequista: solo sus grupos, y solo lo consulta el coordinador
+        llamar(get("/api/catequistas/" + catequista + "/grupos"), coord, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(grupo))
+                .andExpect(jsonPath("$[0].catequistas[0].rol").value("TITULAR"));
+        llamar(get("/api/catequistas/" + catequista + "/grupos"), cat, null).andExpect(status().isForbidden());
+        llamar(get("/api/catequistas/999999/grupos"), coord, null).andExpect(status().isNotFound());
+
         // Dos faltas (la tardanza no cuenta): sin alerta. Cumple todo: apto
         llamar(get("/api/inscripciones/" + inscripcion + "/aptitud"), cat, null)
                 .andExpect(jsonPath("$.faltas").value(2))

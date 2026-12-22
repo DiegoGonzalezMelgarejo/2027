@@ -10,6 +10,7 @@ export const pantallas = {
   alumnos: () => import("./pages/Alumnos"),
   familias: () => import("./pages/Familias"),
   catequistas: () => import("./pages/Catequistas"),
+  detalleCatequista: () => import("./pages/DetalleCatequista"),
   usuarios: () => import("./pages/Usuarios"),
   periodos: () => import("./pages/Periodos"),
   sacramentos: () => import("./pages/Sacramentos"),
