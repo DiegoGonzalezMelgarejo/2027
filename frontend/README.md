@@ -22,16 +22,16 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 
 | Menú | Pantalla | Coordinador | Secretaría | Catequista |
 |---|---|:-:|:-:|:-:|
-| Periodo | Inicio (tablero; el catequista ve sus grupos y alertas) | ✓ | ✓ | ✓ |
+| | Inicio (tablero; el catequista ve sus grupos y alertas) | ✓ | ✓ | ✓ |
+| Inscripción y pagos | Familias: representantes, alumnos y **precio especial por alumno** | ✓ (asigna) | ✓ (ve) | |
+| | Alumnos (buscador, ficha con historial) | ✓ | ✓ | |
 | | Inscripciones: lista, nueva inscripción, ficha con documentos, estado de cuenta y apto, cambio de grupo, retiro | ✓ | ✓ | |
-| | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
-| | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Pagos: caja por alumno, cuotas con saldo y vencimiento, abonos parciales | ✓ | ✓ | |
+| Catequesis | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
+| | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
-| Personas | Alumnos (buscador, ficha con historial) | ✓ | ✓ | |
-| | Familias: representantes, alumnos y **precio especial por alumno** | ✓ (asigna) | ✓ (ve) | |
-| | Catequistas, Usuarios | ✓ | | |
-| Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Grupos y asignación de catequistas, Requisitos por sacramento y periodo, Conceptos de pago en cuotas | ✓ | | |
+| | Grupos y asignación de catequistas, Catequistas | ✓ | | |
+| Configuración | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Documentos a pedir por sacramento y periodo, Cobros y cuotas, Usuarios | ✓ | | |
 
 Crear y modificar se hace siempre en una pantalla propia con su dirección (`/alumnos/nuevo`, `/grupos/3/editar`…), sin modales.
 El periodo de trabajo se elige en la barra superior. Un periodo cerrado queda en solo lectura.

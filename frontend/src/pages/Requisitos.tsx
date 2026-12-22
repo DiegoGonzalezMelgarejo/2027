@@ -34,7 +34,7 @@ export default function Requisitos() {
 
   return (
     <>
-      <Encabezado titulo="Requisitos" />
+      <Encabezado titulo="Documentos a pedir" />
 
       <div className="tarjeta">
         <div className="tarjeta-titulo">
@@ -116,7 +116,7 @@ export function AgregarRequisito() {
   const sacramentoId = Number(params.get("sacramentoId"));
   // Los documentos activos que el sacramento todavía no pide en el periodo.
   const libres = useCargar<Requisito[] | null>(async () => {
-    if (!periodo || !sacramentoId) throw new Error("Elija primero un sacramento en Requisitos.");
+    if (!periodo || !sacramentoId) throw new Error("Elija primero un sacramento en Documentos a pedir.");
     const [catalogo, pedidos] = await Promise.all([
       api.get<Requisito[]>("/requisitos"),
       api.get<RequisitoPeriodo[]>(`/periodos/${periodo.id}/requisitos`, { sacramentoId }),

@@ -28,8 +28,10 @@ y pocos colores vivos sobre un fondo gris lila.
 - Espacio en múltiplos de 4 (`--e1` a `--e7`). Tarjeta 24 px (16 en celular).
 - Esquinas casi rectas: 4 px. Tarjetas sin borde, con sombra muy tenue (`--sombra`).
 - Botón 38 px (32 en tablas); en el celular los controles miden 44 px.
-- Menú de escritorio: riel de íconos de 72 px que se abre con el cursor o el teclado y muestra los nombres.
-  En tabletas táctiles queda abierto; en el celular es un panel.
+- Menú de escritorio: 232 px con los nombres a la vista. Entre 801 y 1199 px es un riel de íconos de 72 px que se abre con
+  el cursor o el teclado; en tabletas táctiles queda abierto; en el celular es un panel.
+- El menú se agrupa por tarea y sigue el orden del trabajo: Inscripción y pagos (familia, alumno, inscripción, pago), Catequesis,
+  Configuración. Con 6 opciones o menos no lleva secciones. La pantalla se titula igual que su enlace.
 
 ## Celular
 - Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.

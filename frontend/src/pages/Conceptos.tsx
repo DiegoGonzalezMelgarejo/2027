@@ -23,7 +23,7 @@ export default function Conceptos() {
 
   return (
     <>
-      <Encabezado titulo="Conceptos de pago">
+      <Encabezado titulo="Cobros y cuotas">
         <SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} />
         {periodo && periodo.estado !== "CERRADO" && <Link className="boton" to={`/conceptos/nuevo?sacramentoId=${sacramentoId}`}>Nuevo concepto</Link>}
       </Encabezado>

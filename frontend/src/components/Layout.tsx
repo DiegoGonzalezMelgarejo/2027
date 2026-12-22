@@ -23,25 +23,29 @@ interface Enlace {
 
 const C: Rol = "COORDINADOR", S: Rol = "SECRETARIA", K: Rol = "CATEQUISTA";
 
-export const MENU: { seccion: string; enlaces: Enlace[] }[] = [
+export const MENU: { seccion: string | null; enlaces: Enlace[] }[] = [
   {
-    seccion: "Periodo",
+    seccion: null,
+    enlaces: [{ a: "/", texto: "Inicio", Icono: House, roles: [C, S, K] }],
+  },
+  {
+    // En el orden en que se atiende a una familia nueva.
+    seccion: "Inscripción y pagos",
     enlaces: [
-      { a: "/", texto: "Inicio", Icono: House, roles: [C, S, K] },
+      { a: "/familias", texto: "Familias", Icono: Users, roles: [C, S] },
+      { a: "/alumnos", texto: "Alumnos", Icono: UserRound, roles: [C, S] },
       { a: "/inscripciones", texto: "Inscripciones", Icono: ClipboardList, roles: [C, S] },
-      { a: "/asistencia", texto: "Asistencia", Icono: CalendarCheck, roles: [C, K] },
-      { a: "/trabajos", texto: "Trabajos y notas", corto: "Notas", Icono: NotebookPen, roles: [C, K] },
       { a: "/pagos", texto: "Pagos", Icono: Wallet, roles: [C, S] },
-      { a: "/aptitud", texto: "Estado de apto", corto: "Aptos", Icono: BadgeCheck, roles: [C, S, K] },
     ],
   },
   {
-    seccion: "Personas",
+    seccion: "Catequesis",
     enlaces: [
-      { a: "/alumnos", texto: "Alumnos", Icono: UserRound, roles: [C, S] },
-      { a: "/familias", texto: "Familias", Icono: Users, roles: [C, S] },
+      { a: "/asistencia", texto: "Asistencia", Icono: CalendarCheck, roles: [C, K] },
+      { a: "/trabajos", texto: "Trabajos y notas", corto: "Notas", Icono: NotebookPen, roles: [C, K] },
+      { a: "/aptitud", texto: "Estado de apto", corto: "Aptos", Icono: BadgeCheck, roles: [C, S, K] },
+      { a: "/grupos", texto: "Grupos", Icono: Shapes, roles: [C] },
       { a: "/catequistas", texto: "Catequistas", Icono: HandHeart, roles: [C] },
-      { a: "/usuarios", texto: "Usuarios", Icono: KeyRound, roles: [C] },
     ],
   },
   {
@@ -49,9 +53,9 @@ export const MENU: { seccion: string; enlaces: Enlace[] }[] = [
     enlaces: [
       { a: "/periodos", texto: "Periodos", Icono: CalendarRange, roles: [C] },
       { a: "/sacramentos", texto: "Sacramentos", Icono: Church, roles: [C] },
-      { a: "/grupos", texto: "Grupos", Icono: Shapes, roles: [C] },
-      { a: "/requisitos", texto: "Requisitos", Icono: FileCheck2, roles: [C] },
-      { a: "/conceptos", texto: "Conceptos de pago", Icono: Receipt, roles: [C] },
+      { a: "/requisitos", texto: "Documentos a pedir", Icono: FileCheck2, roles: [C] },
+      { a: "/conceptos", texto: "Cobros y cuotas", Icono: Receipt, roles: [C] },
+      { a: "/usuarios", texto: "Usuarios", Icono: KeyRound, roles: [C] },
     ],
   },
 ];
@@ -80,18 +84,20 @@ export default function Layout() {
   // Con pocas pantallas (el catequista), en el celular van en una barra al alcance del pulgar.
   const propios = MENU.flatMap((g) => g.enlaces).filter((e) => e.roles.includes(sesion.rol));
   const barraInferior = propios.length <= 5;
+  // Una lista corta se lee de un vistazo: no necesita secciones.
+  const conSecciones = propios.length > 6;
 
   return (
     <div className={`app ${barraInferior ? "con-barra-inferior" : ""}`}>
       <a className="saltar" href="#contenido" onClick={(e) => { e.preventDefault(); contenido.current?.focus(); }}>Ir al contenido</a>
-      <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} onClick={() => setMenuAbierto(false)}>
+      <aside className={`lateral ${conSecciones ? "" : "sin-secciones"} ${menuAbierto ? "abierto" : ""}`} onClick={() => setMenuAbierto(false)}>
         <div className="marca"><Cruz /> <span>Catequesis</span></div>
         {MENU.map((g) => {
           const visibles = g.enlaces.filter((e) => e.roles.includes(sesion.rol));
           if (visibles.length === 0) return null;
           return (
-            <nav key={g.seccion}>
-              <div className="seccion">{g.seccion}</div>
+            <nav key={g.enlaces[0].a}>
+              {g.seccion && conSecciones ? <div className="seccion">{g.seccion}</div> : null}
               {visibles.map((e) => (
                 <NavLink key={e.a} to={e.a} end={e.a === "/"} onMouseEnter={() => precargar(e.a)} onFocus={() => precargar(e.a)}>
                   <e.Icono size={20} strokeWidth={1.5} aria-hidden="true" />{e.texto}

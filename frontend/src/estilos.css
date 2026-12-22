@@ -83,6 +83,7 @@ svg { flex-shrink: 0; }
 .lateral .seccion { height: 21px; margin: var(--e3) 0 var(--e1); padding-left: 13px; font-size: .8rem; color: var(--tinta-3); white-space: nowrap; opacity: 0; transition: opacity .15s; }
 .lateral nav + nav { border-top: 1px solid var(--linea); }
 .lateral nav:first-of-type .seccion { margin-top: 0; }
+.lateral.sin-secciones nav { border: none; }
 .lateral a {
   display: flex; align-items: center; gap: 14px; height: 38px; padding-left: 12px; border-radius: var(--r1);
   color: var(--tinta-2); text-decoration: none; white-space: nowrap; overflow: hidden;
@@ -91,16 +92,17 @@ svg { flex-shrink: 0; }
 .lateral a:hover { background: var(--gris-velo); color: var(--tinta); }
 .lateral a.active { background: var(--lila); color: var(--indigo); font-weight: 500; }
 .lateral a.active svg { color: inherit; }
-/* Con cursor o teclado el riel se abre y muestra los nombres. En pantallas táctiles queda siempre abierto. */
-@media (min-width: 801px) and (hover: hover) {
-  .lateral:hover, .lateral:has(:focus-visible) { width: 240px; box-shadow: 0 0 40px rgba(70, 60, 140, .16); }
+/* En ventanas angostas queda un riel de íconos que se abre con el cursor o el teclado. */
+@media (min-width: 801px) and (max-width: 1199px) and (hover: hover) {
+  .lateral:hover, .lateral:has(:focus-visible) { width: 232px; box-shadow: 0 0 40px rgba(70, 60, 140, .16); }
   .lateral:hover { transition-delay: .08s; }
   :is(.lateral:hover, .lateral:has(:focus-visible)) :is(.seccion, .marca span) { opacity: 1; }
 }
-@media (min-width: 801px) and (hover: none) {
-  .lateral { width: 240px; }
+/* Con espacio, o en pantallas táctiles, los nombres están siempre a la vista. */
+@media (min-width: 1200px), (min-width: 801px) and (hover: none) {
+  .lateral { width: 232px; }
   .lateral :is(.seccion, .marca span) { opacity: 1; }
-  .lateral ~ .principal { margin-left: 240px; }
+  .lateral ~ .principal { margin-left: 232px; }
 }
 
 .principal { margin-left: 72px; flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -284,7 +286,7 @@ td .chip .btn-icono { width: 24px; min-height: 24px; }
 
 .punto { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--trazo-pendiente); background: var(--tarjeta); flex-shrink: 0; }
 .ok > .punto { background: var(--d-pagos); border-color: var(--d-pagos); color: #fff; }
-.camino { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 120px); }
+.camino { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 104px); }
 .camino li { position: relative; display: grid; justify-items: start; line-height: 1.25; }
 .camino li:not(:last-child)::before { content: ""; position: absolute; top: 9px; left: 20px; right: 0; height: 2px; background: var(--linea-fuerte); }
 .camino li.ok:not(:last-child)::before { background: var(--d-pagos); }
@@ -446,6 +448,15 @@ input.nota.invalida { background: var(--coral-velo); border-color: var(--coral);
 .condiciones .punto { width: 26px; height: 26px; }
 .condiciones li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--linea-fuerte); }
 .condiciones li.ok:not(:last-child)::before { background: var(--d-pagos); }
+
+/* Portátiles: con el menú abierto, las tablas anchas se compactan para caber sin desplazarse. */
+@media (min-width: 801px) and (max-width: 1359px) {
+  .contenido { padding-inline: var(--e5); }
+  .barra { padding-inline: var(--e5); }
+  table { font-size: .875rem; }
+  td .btn-sec, td .btn-peligro, td button:not(.btn-icono, .enlace) { font-size: .875rem; padding: 0 var(--e2); }
+  .camino { grid-template-columns: repeat(3, 92px); }
+}
 
 /* --------------------------------------------------------------- celular */
 

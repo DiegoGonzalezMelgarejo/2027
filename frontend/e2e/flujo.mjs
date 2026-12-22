@@ -51,7 +51,7 @@ let fallo = false;
     await guardar();
   });
   await paso('requisitos', async () => {
-    await ir('Requisitos');
+    await ir('Documentos a pedir');
     for (const n of ['Carta del párroco']) {
       await abrir('Nuevo documento');
       await form().getByLabel('Nombre').fill(n);
@@ -69,7 +69,7 @@ let fallo = false;
     await shot('requisitos');
   });
   await paso('concepto en cuotas', async () => {
-    await ir('Conceptos de pago');
+    await ir('Cobros y cuotas');
     await abrir('Nuevo concepto');
     await form().getByLabel('Sacramento').selectOption({ label: 'Primera Comunión' });
     await form().getByLabel('Nombre').fill('Inscripción');
