@@ -33,10 +33,15 @@ public interface InscripcionRepositorio extends JpaRepository<Inscripcion, Long>
             select i from Inscripcion i
             where i.periodo.id = :periodoId
               and (:sacramentoId is null or i.sacramento.id = :sacramentoId)
-              and (:grupoId is null or i.grupo.id = :grupoId)
+              and (:grupoId is null or i.grupo.id = :grupoId
+                   or (i.grupo is null and exists (
+                        select 1 from Inscripcion g
+                        where g.alumno = i.alumno and g.periodo = i.periodo and g.grupo.id = :grupoId
+                          and g.estado <> com.parroquia.catequesis.dominio.EstadoInscripcion.RETIRADO)))
               and i.estado <> com.parroquia.catequesis.dominio.EstadoInscripcion.RETIRADO
             order by i.alumno.apellidos, i.alumno.nombres
             """)
+    /** Con grupo, incluye las otras inscripciones de sus alumnos, que comparten el grupo. */
     List<Inscripcion> filtrar(Long periodoId, Long sacramentoId, Long grupoId);
 
     @Query("""
@@ -45,6 +50,13 @@ public interface InscripcionRepositorio extends JpaRepository<Inscripcion, Long>
               and i.estado <> com.parroquia.catequesis.dominio.EstadoInscripcion.RETIRADO
             """)
     List<Inscripcion> findVigentesDeFamilia(Long familiaId, Long periodoId, Long sacramentoId);
+
+    @Query("""
+            select i from Inscripcion i
+            where i.alumno.id = :alumnoId and i.periodo.id = :periodoId
+              and i.estado <> com.parroquia.catequesis.dominio.EstadoInscripcion.RETIRADO
+            """)
+    List<Inscripcion> findVigentesDelAlumno(Long alumnoId, Long periodoId);
 
     List<Inscripcion> findByAlumnoIdOrderByFechaDesc(Long alumnoId);
 

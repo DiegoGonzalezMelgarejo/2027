@@ -28,4 +28,11 @@ class MontosTest {
             assertEquals(0, suma.compareTo(total), "n = " + n);
         }
     }
+
+    @Test
+    void descuentaDesdeLaUltimaCuota() {
+        List<BigDecimal> cuotas = List.of(new BigDecimal("30"), new BigDecimal("30"), new BigDecimal("30"));
+        assertEquals(List.of(new BigDecimal("30"), new BigDecimal("15"), new BigDecimal("0")),
+                Montos.descontar(cuotas, new BigDecimal("45")));
+    }
 }

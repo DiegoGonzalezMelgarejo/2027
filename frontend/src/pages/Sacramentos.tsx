@@ -2,9 +2,14 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
+import type { TipoSacramento } from "../types";
 import { NombreSacramento } from "../components/camino";
 import { Formulario, useVolver } from "../components/Formulario";
 import { Aviso, Campo, Encabezado, Insignia, numONulo, useAccion } from "../components/ui";
+
+const TIPOS: [TipoSacramento, string][] = [
+  ["BAUTISMO", "Bautismo"], ["COMUNION", "Primera Comunión"], ["CONFIRMACION", "Confirmación"], ["MATRIMONIO", "Matrimonio"], ["OTRO", "Otro"],
+];
 
 export default function Sacramentos() {
   const { sacramentos } = usePeriodo();
@@ -41,12 +46,13 @@ export function FormSacramento() {
   const { volver, terminar } = useVolver("/sacramentos");
   const [nombre, setNombre] = useState(s?.nombre ?? "");
   const [edad, setEdad] = useState(s?.edadMinima?.toString() ?? "");
+  const [tipo, setTipo] = useState<TipoSacramento>(s?.tipo ?? "OTRO");
   const [activo, setActivo] = useState(s?.activo ?? true);
   const { error, ocupado, ejecutar } = useAccion();
 
   const guardar = () =>
     ejecutar(async () => {
-      const cuerpo = { nombre, edadMinima: numONulo(edad), activo };
+      const cuerpo = { nombre, edadMinima: numONulo(edad), tipo, activo };
       if (s) await api.put(`/sacramentos/${s.id}`, cuerpo);
       else await api.post("/sacramentos", cuerpo);
     }).then((ok) => {
@@ -61,6 +67,11 @@ export function FormSacramento() {
       <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} required /></Campo>
       <Campo etiqueta="Edad mínima" ayuda="Solo genera un aviso al inscribir">
         <input type="number" min={0} value={edad} onChange={(e) => setEdad(e.target.value)} />
+      </Campo>
+      <Campo etiqueta="Tipo" ayuda="Define los datos de la ficha y el orden: el alumno va al grupo del sacramento mayor">
+        <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoSacramento)}>
+          {TIPOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
       </Campo>
       <label className="check"><input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} /> Activo</label>
     </Formulario>

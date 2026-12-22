@@ -145,7 +145,10 @@ public class PersonasServicio {
         a.setFechaNacimiento(req.fechaNacimiento());
         a.setSexo(req.sexo());
         a.setColegio(req.colegio());
-        a.setParroquiaBautismo(req.parroquiaBautismo());
+        a.setTipoDocumento(req.tipoDocumento());
+        a.setLugarNacimiento(req.lugarNacimiento());
+        a.setNombrePadre(req.nombrePadre());
+        a.setNombreMadre(req.nombreMadre());
         return alumnos.save(a);
     }
 

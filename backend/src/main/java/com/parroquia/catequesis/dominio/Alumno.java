@@ -24,14 +24,22 @@ public class Alumno {
     @Column(nullable = false)
     private String apellidos;
 
+    @Enumerated(EnumType.STRING)
+    private TipoDocumento tipoDocumento;
+
     @Column(unique = true)
     private String documento;
 
     private LocalDate fechaNacimiento;
 
+    private String lugarNacimiento;
+
     private String sexo;
 
     private String colegio;
 
-    private String parroquiaBautismo;
+    /** Los que constan en el registro civil o la sentencia de adopcion; puede faltar uno. */
+    private String nombrePadre;
+
+    private String nombreMadre;
 }

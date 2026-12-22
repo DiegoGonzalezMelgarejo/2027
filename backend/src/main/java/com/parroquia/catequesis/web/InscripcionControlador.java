@@ -31,15 +31,15 @@ public class InscripcionControlador {
     public List<InscripcionResp> listar(@RequestParam Long periodoId,
                                         @RequestParam(required = false) Long sacramentoId,
                                         @RequestParam(required = false) Long grupoId) {
-        return inscripciones.filtrar(periodoId, sacramentoId, grupoId).stream().map(InscripcionResp::de).toList();
+        return inscripciones.filtrar(periodoId, sacramentoId, grupoId);
     }
 
     @GetMapping("/inscripciones/{id}")
     public InscripcionResp detalle(@PathVariable Long id) {
-        return InscripcionResp.de(inscripciones.inscripcion(id));
+        return inscripciones.inscripcion(id);
     }
 
-    /** Inscribe y genera automaticamente los documentos pendientes y los cargos de cada cuota. */
+    /** Inscribe en uno o varios sacramentos y genera automaticamente los documentos pendientes y los cargos de cada cuota. */
     @PostMapping("/inscripciones")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
@@ -56,7 +56,7 @@ public class InscripcionControlador {
     @PostMapping("/inscripciones/{id}/retiro")
     @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
     public InscripcionResp retirar(@PathVariable Long id, @RequestBody(required = false) RetiroReq req) {
-        return InscripcionResp.de(inscripciones.retirar(id, req == null ? null : req.motivo()));
+        return inscripciones.retirar(id, req == null ? null : req.motivo());
     }
 
     // -------------------------------------------------------------- documentos
@@ -79,6 +79,19 @@ public class InscripcionControlador {
     @PreAuthorize("hasAnyRole('COORDINADOR', 'SECRETARIA')")
     public EstadoCuentaResp estadoCuenta(@PathVariable Long id) {
         return documentosPagos.estadoCuenta(id);
+    }
+
+    /** Solo el coordinador (parroco) da descuentos, siempre con una anotacion. */
+    @PostMapping("/inscripciones/{id}/descuentos")
+    @PreAuthorize("hasRole('COORDINADOR')")
+    public EstadoCuentaResp darDescuento(@PathVariable Long id, @Valid @RequestBody DescuentoReq req) {
+        return documentosPagos.darDescuento(id, req);
+    }
+
+    @DeleteMapping("/inscripciones/{id}/descuentos/{descuentoId}")
+    @PreAuthorize("hasRole('COORDINADOR')")
+    public EstadoCuentaResp quitarDescuento(@PathVariable Long id, @PathVariable Long descuentoId) {
+        return documentosPagos.quitarDescuento(id, descuentoId);
     }
 
     @PostMapping("/cargos/{cargoId}/pagos")

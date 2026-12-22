@@ -121,8 +121,9 @@ public class ConfiguracionControlador {
     @PreAuthorize("hasRole('COORDINADOR')")
     public RequisitoPeriodoResp actualizarRequisitoDelPeriodo(@PathVariable Long id,
                                                               @RequestParam(required = false) Boolean obligatorio,
-                                                              @RequestParam(required = false) LocalDate fechaLimite) {
-        return RequisitoPeriodoResp.de(servicio.actualizarRequisitoDelPeriodo(id, obligatorio, fechaLimite));
+                                                              @RequestParam(required = false) LocalDate fechaLimite,
+                                                              @RequestParam(required = false) Integer vigenciaDias) {
+        return RequisitoPeriodoResp.de(servicio.actualizarRequisitoDelPeriodo(id, obligatorio, fechaLimite, vigenciaDias));
     }
 
     // -------------------------------------------------------- conceptos de pago

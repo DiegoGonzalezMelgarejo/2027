@@ -5,7 +5,7 @@ import { useFiltro, useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Aptitud as AptitudT } from "../types";
 import { SelectorGrupo, SelectorSacramento, useGrupos } from "../components/selectores";
-import { Camino, Palotes } from "../components/camino";
+import { Camino, NombreSacramento, Palotes } from "../components/camino";
 import { Aviso, Cargando, Encabezado, Insignia, Vacio, useCargar } from "../components/ui";
 
 type Filtro = "todos" | "aptos" | "no-aptos" | "alerta";
@@ -59,13 +59,13 @@ export default function Aptitud() {
         <div className="tarjeta desplazable">
           <table className="tabla-camino">
             <thead>
-              <tr><th>Alumno</th><th>Grupo</th><th>Camino al sacramento</th><th>Faltas</th><th>Resultado</th><th></th></tr>
+              <tr><th>Alumno</th><th>Sacramento y grupo</th><th>Camino al sacramento</th><th>Faltas</th><th>Resultado</th><th></th></tr>
             </thead>
             <tbody>
               {visibles.map((a) => (
                 <tr key={a.inscripcionId}>
                   <td><b>{a.alumno}</b></td>
-                  <td>{a.grupo ?? "—"}</td>
+                  <td><NombreSacramento nombre={a.sacramento} /><div className="tenue">{a.grupo ?? "Sin grupo"}</div></td>
                   <td><Camino a={a} /></td>
                   <td><span className="solo-lector">Faltas: </span><Palotes n={a.faltas} alerta={a.alertaFaltas} /> {a.alertaFaltas && <Insignia color="rojo">Alerta</Insignia>}</td>
                   <td>

@@ -20,6 +20,10 @@ public class Sacramento {
 
     private Integer edadMinima;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoSacramento tipo = TipoSacramento.OTRO;
+
     @Column(nullable = false)
     private boolean activo = true;
 }

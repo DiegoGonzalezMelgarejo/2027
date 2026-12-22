@@ -449,6 +449,32 @@ input.nota.invalida { background: var(--coral-velo); border-color: var(--coral);
 .condiciones li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--linea-fuerte); }
 .condiciones li.ok:not(:last-child)::before { background: var(--d-pagos); }
 
+/* Fichas por sacramento */
+.fichas { margin-bottom: var(--e5); }
+.ficha { display: flex; flex-direction: column; gap: var(--e4); margin: 0; }
+.ficha header { display: flex; align-items: center; gap: var(--e3); }
+.ficha h3 { margin: 0 0 var(--e1); }
+.ficha dl { display: grid; gap: var(--e3); margin: 0; }
+.ficha dt { font-size: .875rem; color: var(--tinta-3); }
+.ficha dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.ficha :is(.faltantes, .aviso) { margin: 0; }
+.ficha > .boton { margin-top: auto; align-self: flex-start; }
+.faltantes { color: var(--tinta-2); }
+fieldset { min-width: 0; margin: 0; padding: var(--e4) 0 0; border: 0; border-top: 1px solid var(--linea); }
+legend { float: left; width: 100%; margin-bottom: var(--e3); padding: 0; font-weight: 500; }
+legend + * { clear: both; }
+fieldset .rejilla { margin: 0; }
+fieldset.opciones { display: block; padding-top: 0; border: 0; }
+.tres-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+.otros-sacramentos { margin-bottom: var(--e4); }
+.segmentos a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--e3); border: 1px solid transparent; border-radius: var(--r1); color: var(--tinta-2); text-decoration: none; white-space: nowrap; }
+.segmentos a.activa { background: var(--tarjeta); color: var(--indigo); border-color: var(--linea); }
+.detalle-documento { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); padding: 0 0 var(--e2) 26px; }
+.detalle-documento:empty { display: none; }
+.en-linea { display: inline-flex; align-items: center; gap: var(--e2); color: var(--tinta-3); }
+.anotacion { margin: 0 0 var(--e3); }
+input.corto { width: 108px; }
+
 /* Portátiles: con el menú abierto, las tablas anchas se compactan para caber sin desplazarse. */
 @media (min-width: 801px) and (max-width: 1359px) {
   .contenido { padding-inline: var(--e5); }
