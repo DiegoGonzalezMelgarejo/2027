@@ -519,7 +519,8 @@ legend + * { clear: both; }
 fieldset .rejilla { margin: 0; }
 fieldset.opciones { display: block; padding-top: 0; border: 0; }
 .tres-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
-.otros-sacramentos { margin-bottom: var(--e4); }
+.otros-sacramentos, .vistas { margin-bottom: var(--e4); }
+.vistas { display: flex; width: fit-content; }
 .segmentos a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--e3); border: 1px solid transparent; border-radius: var(--r1); color: var(--tinta-2); text-decoration: none; white-space: nowrap; }
 .segmentos a.activa { background: var(--tarjeta); color: var(--indigo); border-color: var(--linea); }
 .detalle-documento { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); padding: 0 0 var(--e2) 26px; }
