@@ -10,8 +10,9 @@ import type { Aptitud, AsistenciaGrupo, Catequista, Cuenta, EstadoAsistencia, Gr
 import { Camino, NombreSacramento, Palotes } from "../components/camino";
 import { Esperar, useVolver } from "../components/Formulario";
 import { TarjetaRequisito } from "../components/graficos";
+import { PanelPagosGrupo } from "../components/PanelPagosGrupo";
 import {
-  Avance, Aviso, Encabezado, Insignia, Vacio, dinero, fecha, titulo, useAccion, useCargar,
+  Aviso, Encabezado, Insignia, Vacio, dinero, fecha, titulo, useAccion, useCargar,
 } from "../components/ui";
 
 type Pestana = "resumen" | "alumnos" | "asistencia" | "catequistas" | "pagos";
@@ -89,7 +90,7 @@ function Detalle({ d, coordina, recargar }: { d: Datos; coordina: boolean; recar
       {pestana === "alumnos" && <Alumnos d={d} lista={lista} coordina={coordina} />}
       {pestana === "asistencia" && <AsistenciaDelGrupo d={d} lista={lista} cerrado={cerrado} />}
       {pestana === "catequistas" && <Catequistas d={d} editable={coordina && !cerrado} coordina={coordina} recargar={recargar} />}
-      {pestana === "pagos" && <PagosDelGrupo d={d} />}
+      {pestana === "pagos" && <PanelPagosGrupo titulo="Pagos del grupo" cuentas={d.cuentas} reporte={d.reporte} />}
     </>
   );
 }
@@ -282,46 +283,5 @@ function Catequistas({ d: { g, contactos }, editable, coordina, recargar }: {
         )}
       </div>
     </>
-  );
-}
-
-function PagosDelGrupo({ d: { cuentas, reporte } }: { d: Datos }) {
-  if (cuentas.length === 0) return <SinAlumnos />;
-  const suma = (campo: "total" | "pagado" | "saldo" | "vencido") => cuentas.reduce((s, c) => s + c[campo], 0);
-  const opcional = suma("saldo") - reporte.reduce((s, a) => s + a.saldoPendiente, 0);
-  return (
-    <div className="tarjeta">
-      <h2>Pagos del grupo</h2>
-      <div className="resumen">
-        <div className="principal-cifra"><span>Por cobrar</span><b>{dinero(suma("saldo"))}</b></div>
-        <div><span>Total</span><b>{dinero(suma("total"))}</b></div>
-        <div><span>Pagado</span><b>{dinero(suma("pagado"))}</b></div>
-        <div><span>Vencido</span><b className={suma("vencido") > 0 ? "rojo" : ""}>{dinero(suma("vencido"))}</b></div>
-        <Avance parte={suma("pagado")} total={suma("total")} />
-      </div>
-      {opcional >= 0.01 && <p className="tenue">De lo que falta por cobrar, {dinero(opcional)} es de cobros opcionales.</p>}
-      <div className="desplazable">
-        <table className="cuentas-grupo">
-          <thead><tr><th>Alumno</th><th>Saldo</th><th>Estado</th><th>Pagado</th><th>Total</th><th></th></tr></thead>
-          <tbody>
-            {cuentas.map((c) => (
-              <tr key={c.inscripcionId}>
-                <td><b>{c.alumno}</b><div className="tenue">{c.sacramento}</div></td>
-                <td>{dinero(c.saldo)}</td>
-                <td>
-                  {c.total === 0 ? <Insignia color="gris">Sin cobros</Insignia>
-                    : c.saldo <= 0 ? <Insignia color="verde">Al día</Insignia>
-                      : c.vencido > 0 ? <Insignia color="rojo">Vencido {dinero(c.vencido)}</Insignia>
-                        : <Insignia color="gris">Pendiente</Insignia>}
-                </td>
-                <td>{dinero(c.pagado)}</td>
-                <td>{dinero(c.total)}</td>
-                <td className="derecha"><Link to={`/pagos?inscripcionId=${c.inscripcionId}`} aria-label={`Ver cuotas de ${c.alumno}, ${c.sacramento}`}>Ver cuotas</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
   );
 }

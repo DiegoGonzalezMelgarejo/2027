@@ -319,6 +319,42 @@ let fallo = false;
     await pestana('Pagos');
     await page.getByRole('row').filter({ hasText: 'Rojas, Juan' }).nth(1).waitFor();
   });
+  await paso('pagos por grupo', async () => {
+    const vista = (nombre) => page.getByRole('navigation', { name: 'Ver los pagos' }).getByRole('link', { name: nombre }).click();
+    const fila = (texto) => page.getByRole('row').filter({ hasText: texto });
+    await ir('Pagos');
+    await vista('Por grupo');
+    // Grupo A: Ana pagó 60 y Luis 10 de 60. Grupo C: Juan debe 80 después del descuento.
+    await fila('Grupo A').getByText('$ 50,00', { exact: true }).waitFor();
+    await fila('Grupo A').getByText('2 alumnos').waitFor();
+    await fila('Grupo C').getByText('1 alumno', { exact: false }).waitFor();
+    await page.locator('.principal-cifra').getByText('$ 130,00').waitFor();
+    await shot('pagos-por-grupo');
+    await fila('Grupo A').getByRole('cell').nth(1).click();
+    await page.getByRole('heading', { name: 'Primera Comunión · Grupo A' }).waitFor();
+    if (await fila('Rojas, Juan').count()) throw new Error('sale un alumno de otro grupo');
+    await shot('pagos-de-un-grupo');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot('movil-pagos-de-un-grupo');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('los pagos del grupo se salen en el celular');
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    // Ver cuotas abre la caja con la lista de ese grupo; Atrás vuelve al grupo.
+    await fila('Luis').getByRole('link', { name: /Ver cuotas/ }).click();
+    await page.getByText('Precio especial de la familia').waitFor();
+    await page.locator('.lista-sesiones').getByText('Pérez Gómez, Ana').waitFor();
+    if (await page.locator('.lista-sesiones li').count() !== 2) throw new Error('la caja no quedó filtrada por el grupo');
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Primera Comunión · Grupo A' }).waitFor();
+    await vista('Por alumno');
+    await page.locator('.lista-sesiones li').nth(1).waitFor();
+    await page.locator('.panel-sesiones select').nth(1).selectOption({ label: 'Confirmación · Grupo C' });
+    await page.locator('.lista-sesiones').getByText('Rojas, Juan').nth(1).waitFor();
+    await vista('Por grupo');
+    await page.getByRole('heading', { name: 'Confirmación · Grupo C' }).waitFor();
+    await page.getByRole('link', { name: 'Todos los grupos' }).click();
+    await page.getByRole('heading', { name: 'Pagos por grupo' }).waitFor();
+  });
   await paso('detalle del catequista', async () => {
     await ir('Catequistas');
     await page.getByRole('row').filter({ hasText: 'Marta Ruiz' }).getByText('Activo').click();
@@ -391,6 +427,9 @@ let fallo = false;
     await page.getByText('Inscritos vigentes').waitFor();
     const menu = await page.locator('.lateral a').allTextContents();
     if (menu.includes('Periodos') || menu.includes('Asistencia')) throw new Error('menú de secretaría incorrecto: ' + menu);
+    await ir('Pagos');
+    await page.getByRole('link', { name: 'Por grupo' }).click();
+    await page.getByRole('row').filter({ hasText: 'Grupo A' }).waitFor();
     await ir('Familias');
     await page.getByRole('row', { name: /Pérez Gómez/ }).click();
     if (await page.getByRole('link', { name: 'Asignar precio especial' }).count()) throw new Error('secretaría puede asignar precio especial');
