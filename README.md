@@ -132,7 +132,7 @@ asistencia, notas, documentos, pagos, cálculo de aptitud y cierre del periodo. 
 | Familias y alumnos | `/api/familias`, `/api/familias/{id}/representantes`, `/api/familias/{id}/precios-especiales`, `/api/alumnos`, `GET /api/alumnos/{id}/inscripciones` |
 | Fichas | `GET /api/alumnos/{id}/fichas`, `PUT /api/alumnos/{id}/fichas/{sacramentoId}` |
 | Catequistas y usuarios | `/api/catequistas`, `GET /api/catequistas/{id}/grupos`, `/api/usuarios` |
-| Grupos | `/api/grupos?periodoId=`, `POST /api/grupos/{id}/catequistas`, `GET /api/grupos/{id}/asistencia`, `GET /api/grupos/{id}/cuentas` |
+| Grupos | `/api/grupos?periodoId=`, `POST /api/grupos/{id}/catequistas`, `GET /api/grupos/{id}/asistencia`, `GET /api/grupos/{id}/cuentas`, `GET /api/periodos/{id}/cuentas` |
 | Inscripción | `POST /api/inscripciones`, `GET /api/inscripciones?periodoId=`, `PUT /api/inscripciones/{id}/grupo`, `POST /api/inscripciones/{id}/retiro` |
 | Asistencia | `/api/grupos/{id}/sesiones`, `PUT /api/grupos/{id}/sesiones/{sesionId}`, `DELETE /api/sesiones/{id}`, `GET` y `PUT /api/sesiones/{id}/asistencia` (una marca sin estado se quita) |
 | Trabajos | `/api/grupos/{id}/trabajos`, `GET` y `PUT /api/trabajos/{id}/notas` |

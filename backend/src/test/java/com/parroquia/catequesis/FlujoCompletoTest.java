@@ -171,6 +171,13 @@ class FlujoCompletoTest {
                 .andExpect(status().isConflict());
         llamar(get("/api/grupos/" + ajeno + "/cuentas"), coord, null).andExpect(jsonPath("$.length()").value(0));
 
+        // Resumen del periodo: todas las cuentas vigentes, que la catequista no ve
+        llamar(get("/api/periodos/" + periodo + "/cuentas"), coord, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].saldo").value(0));
+        llamar(get("/api/periodos/" + periodo + "/cuentas"), cat, null).andExpect(status().isForbidden());
+        llamar(get("/api/periodos/999999/cuentas"), coord, null).andExpect(status().isNotFound());
+
         // Detalle del catequista: solo sus grupos, y solo lo consulta el coordinador
         llamar(get("/api/catequistas/" + catequista + "/grupos"), coord, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
