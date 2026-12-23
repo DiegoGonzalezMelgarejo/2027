@@ -1,4 +1,4 @@
-// Cada pantalla se descarga solo cuando hace falta: un catequista en el celular usa 4 de las 19.
+// Cada pantalla se descarga solo cuando hace falta: un catequista en el celular usa 4 de las 20.
 // El menú adelanta la descarga al pasar el cursor o el foco por un enlace (ver Layout).
 
 export const pantallas = {
@@ -13,6 +13,7 @@ export const pantallas = {
   detalleCatequista: () => import("./pages/DetalleCatequista"),
   usuarios: () => import("./pages/Usuarios"),
   periodos: () => import("./pages/Periodos"),
+  detallePeriodo: () => import("./pages/DetallePeriodo"),
   sacramentos: () => import("./pages/Sacramentos"),
   grupos: () => import("./pages/Grupos"),
   detalleGrupo: () => import("./pages/DetalleGrupo"),
