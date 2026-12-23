@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Check, CheckCheck, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "../api";
 import { confirmarDescartar, olvidarCambios, useCambiosSinGuardar } from "../cambios";
 import { useFiltroId } from "../filtros";
@@ -14,11 +14,11 @@ import {
   Aviso, Campo, Cargando, Encabezado, Insignia, Vacio, fecha, fechaConDia, hoy, nulo, titulo, useAccion, useCargar,
 } from "../components/ui";
 
-const MARCAS: { estado: EstadoAsistencia; clase: string }[] = [
-  { estado: "PRESENTE", clase: "m-presente" },
-  { estado: "TARDE", clase: "m-tarde" },
-  { estado: "FALTA", clase: "m-falta" },
-  { estado: "JUSTIFICADA", clase: "m-justificada" },
+const MARCAS: { estado: EstadoAsistencia; clase: string; varios: string }[] = [
+  { estado: "PRESENTE", clase: "m-presente", varios: "Presentes" },
+  { estado: "TARDE", clase: "m-tarde", varios: "Tarde" },
+  { estado: "FALTA", clase: "m-falta", varios: "Faltas" },
+  { estado: "JUSTIFICADA", clase: "m-justificada", varios: "Justificadas" },
 ];
 
 type AlumnoGrupo = AsistenciaGrupo["alumnos"][number];
@@ -148,21 +148,29 @@ function Sesiones({ datos, elegida, onElegir, nueva }: {
   return (
     <div className="tarjeta panel-sesiones">
       <div className="tarjeta-titulo">
-        <h2>Sesiones</h2>
-        {nueva && <Link className="boton btn-sec" to={nueva}>Otra fecha</Link>}
+        <div>
+          <h2>Sesiones</h2>
+          {datos.sesiones.length > 0 && <small>{pendientes === 0 ? "Listas al día" : `${pendientes} por completar`}</small>}
+        </div>
+        {nueva && <Link className="boton btn-plano" to={nueva}><Plus size={16} aria-hidden="true" />Otra fecha</Link>}
       </div>
-      {datos.sesiones.length === 0 ? <Vacio>Todavía no hay sesiones.</Vacio> : (
-        <p className="tenue">{pendientes === 0 ? "Todas las listas están al día." : pendientes === 1 ? "1 lista por completar." : `${pendientes} listas por completar.`}</p>
-      )}
+      {datos.sesiones.length === 0 && <Vacio>Todavía no hay sesiones.</Vacio>}
       <ul className="lista-sesiones" ref={tira}>
-        {estados.map(({ s, estado }) => (
-          <li key={s.id}>
-            <button className={s.id === elegida ? "activa" : ""} aria-pressed={s.id === elegida} onClick={() => onElegir(s.id)}>
-              <span className="sesion-fecha"><b>{s.fecha === hoy() ? "Hoy" : fechaConDia(s.fecha, true)}</b> <EstadoLista estado={estado} deHoy={s.fecha === hoy()} /></span>
-              <span className="tenue">{[s.tipo === "CLASE" && s.tema ? null : titulo(s.tipo), s.tema].filter(Boolean).join(" · ")}</span>
-            </button>
-          </li>
-        ))}
+        {estados.map(({ s, estado }) => {
+          const [, numero, mes, anio] = fechaConDia(s.fecha, true).split(" ");
+          return (
+            <li key={s.id}>
+              <button className={s.id === elegida ? "activa" : ""} aria-pressed={s.id === elegida} onClick={() => onElegir(s.id)}>
+                <span className="dia"><b>{numero}</b>{mes}</span>
+                <span className="sesion-tema">
+                  <b>{s.tema ?? titulo(s.tipo)}</b>
+                  <small>{[s.fecha === hoy() ? "Hoy" : fechaConDia(s.fecha).split(" ")[0], anio, s.tema && s.tipo !== "CLASE" ? titulo(s.tipo) : null].filter(Boolean).join(" · ")}</small>
+                </span>
+                <EstadoLista estado={estado} deHoy={s.fecha === hoy()} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -170,10 +178,10 @@ function Sesiones({ datos, elegida, onElegir, nueva }: {
 
 function EstadoLista({ estado, deHoy }: { estado: ReturnType<typeof estadoDeLista>; deHoy: boolean }) {
   if (estado === null) return null;
-  if (estado === "programada") return <Insignia color="gris">Programada</Insignia>;
-  if (estado === "sin lista") return <Insignia color={deHoy ? "ambar" : "rojo"}>Sin lista</Insignia>;
-  if (estado > 0) return <Insignia color="ambar">{estado === 1 ? "Falta 1" : `Faltan ${estado}`}</Insignia>;
-  return <Insignia color="verde">Completa</Insignia>;
+  if (estado === "programada") return <small>Programada</small>;
+  if (estado === "sin lista") return <small className={deHoy ? "azul" : "coral"}>Sin lista</small>;
+  if (estado > 0) return <small className="azul">{estado === 1 ? "Falta 1" : `Faltan ${estado}`}</small>;
+  return <span className="lista-completa" title="Completa"><Check size={12} strokeWidth={3} aria-hidden="true" /><span className="solo-lector">Completa</span></span>;
 }
 
 function TomaLista({ sesion, alumnos, limite, editable, ocupado, onGuardada, onBorrar }: {
@@ -230,31 +238,43 @@ function TomaLista({ sesion, alumnos, limite, editable, ocupado, onGuardada, onB
     setGuardado(false);
     setMarcas({ ...marcas, ...Object.fromEntries((esperados.length > 0 ? esperados : libres).map((f) => [f.inscripcionId, "PRESENTE"])) });
   };
-  const cuenta = (n: number, uno: string, varios: string) => (n > 0 ? `${n} ${n === 1 ? uno : varios}` : null);
 
   return (
     <>
-      <div className="tarjeta-titulo sesion-titulo">
+      <div className="sesion-titulo">
         <div>
           <h2>{fechaConDia(sesion.fecha)}</h2>
           <p className="tenue">{titulo(sesion.tipo)} · {sesion.tema ?? "Sin tema"}</p>
         </div>
         {editable && (
           <div className="acciones">
-            <Link className="boton btn-sec" to={`/asistencia/sesiones/${sesion.id}/editar?grupoId=${sesion.grupoId}`} aria-label="Editar sesión">Editar</Link>
-            <button className="btn-peligro" disabled={ocupado} onClick={onBorrar} aria-label="Borrar sesión">Borrar</button>
+            <Link className="boton btn-icono" to={`/asistencia/sesiones/${sesion.id}/editar?grupoId=${sesion.grupoId}`} aria-label="Editar sesión" title="Editar sesión"><Pencil size={17} strokeWidth={1.75} aria-hidden="true" /></Link>
+            <button className="btn-icono borrar" disabled={ocupado} onClick={onBorrar} aria-label="Borrar sesión" title="Borrar sesión"><Trash2 size={17} strokeWidth={1.75} aria-hidden="true" /></button>
           </div>
         )}
       </div>
       {lista.error && <Aviso onReintentar={lista.recargar}>{lista.error}</Aviso>}
       <Cargando activo={lista.cargando} />
       {!lista.cargando && !lista.error && lista.datos.length === 0 && <Vacio>El grupo no tiene alumnos inscritos.</Vacio>}
-      {editable && lista.datos.length > 0 && (
-        <div className="ayuda-lista">
-          <span className="tenue">Para quitar una marca, tóquela otra vez.</span>
-          <button className="btn-sec" disabled={sinMarcar === 0} onClick={marcarPresentes}>
-            {sinMarcar === lista.datos.length ? "Marcar todos presentes" : "Marcar el resto presentes"}
-          </button>
+      {lista.datos.length > 0 && (
+        <>
+          <dl className="reparto">
+            {MARCAS.map((m) => <div key={m.estado} className={m.clase}><dt>{m.varios}</dt><dd>{conteo(m.estado)}</dd></div>)}
+          </dl>
+          <div className="reparto-barra" aria-hidden="true">
+            {MARCAS.map((m) => <i key={m.estado} className={m.clase} style={{ flexGrow: conteo(m.estado) }} />)}
+            <i style={{ flexGrow: sinMarcar }} />
+          </div>
+        </>
+      )}
+      {sinMarcar > 0 && (
+        <div className="por-marcar">
+          <span>{sinMarcar} sin marcar</span>
+          {editable && (
+            <button className="btn-plano" onClick={marcarPresentes}>
+              <CheckCheck size={17} aria-hidden="true" />{sinMarcar === lista.datos.length ? "Marcar todos presentes" : "Marcar el resto presentes"}
+            </button>
+          )}
         </div>
       )}
       <ul className="toma-lista">
@@ -267,15 +287,15 @@ function TomaLista({ sesion, alumnos, limite, editable, ocupado, onGuardada, onB
             <li key={f.inscripcionId}>
               <div className="nombre">
                 <span>{f.alumno}</span>
-                {faltas > 0 && (
-                  <span className="faltas"><Palotes n={faltas} alerta={faltas >= limite} /> {faltas === 1 ? "falta" : "faltas"} {faltas >= limite && <Insignia color="rojo">Alerta</Insignia>}</span>
-                )}
-                {!actual && inscritoDespues(f) && <span className="faltas">Se inscribió después, el {fecha(alumno?.inscrito)}</span>}
+                {!actual && inscritoDespues(f) && <small>Se inscribió después, el {fecha(alumno?.inscrito)}</small>}
                 {actual && (actual === "JUSTIFICADA" || observacion(f)) ? (
                   <input className="obs" placeholder="Observación" aria-label={`Observación de ${f.alumno}`} maxLength={300} value={observacion(f)} disabled={!editable}
                     onChange={(e) => { setGuardado(false); setObs({ ...obs, [f.inscripcionId]: e.target.value }); }} />
                 ) : null}
               </div>
+              {faltas > 0 && (
+                <span className="faltas">{faltas >= limite && <Insignia color="rojo">Alerta</Insignia>} <Palotes n={faltas} alerta={faltas >= limite} /> {faltas === 1 ? "falta" : "faltas"}</span>
+              )}
               <div className="marcas" role="group" aria-label={`Asistencia de ${f.alumno}`}>
                 {MARCAS.map((m) => (
                   <button
@@ -293,27 +313,19 @@ function TomaLista({ sesion, alumnos, limite, editable, ocupado, onGuardada, onB
           );
         })}
       </ul>
-      {lista.datos.length > 0 && <p className="tenue nota-faltas">{editable && <span className="solo-celular">Para quitar una marca, tóquela otra vez. </span>}Con {limite} faltas sale la alerta. Las tardanzas y las justificadas no cuentan.</p>}
-      {lista.datos.length > 0 && (
-        <div className="pie-lista">
-          <Aviso>{accion.error}</Aviso>
-          <span className="tenue">
-            {[
-              cuenta(conteo("PRESENTE"), "presente", "presentes"),
-              cuenta(conteo("TARDE"), "tarde", "tarde"),
-              cuenta(conteo("FALTA"), "falta", "faltas"),
-              cuenta(conteo("JUSTIFICADA"), "justificada", "justificadas"),
-              cuenta(sinMarcar, "sin marcar", "sin marcar"),
-            ].filter(Boolean).join(" · ")}
-          </span>
-          <span role="status">{guardado && <Insignia color="verde">Lista guardada</Insignia>}</span>
-          {editable && (
-            <button disabled={cambios.length === 0 || accion.ocupado} onClick={guardar}>
-              {accion.ocupado ? "Guardando…" : `Guardar lista${cambios.length ? ` (${cambios.length})` : ""}`}
-            </button>
-          )}
-        </div>
-      )}
+      {lista.datos.length > 0 && <p className="nota-faltas">{editable && "Para quitar una marca, tóquela otra vez. "}Con {limite} faltas sale la alerta; las tardanzas y las justificadas no cuentan.</p>}
+      {/* Solo aparece cuando hay algo que guardar o que confirmar. */}
+      <div role="status" className={cambios.length > 0 || guardado ? "pie-lista" : undefined}>
+        {cambios.length > 0 ? (
+          <>
+            <Aviso>{accion.error}</Aviso>
+            <span className="tenue">Cambios sin guardar</span>
+            <button disabled={accion.ocupado} onClick={guardar}>{accion.ocupado ? "Guardando…" : `Guardar lista (${cambios.length})`}</button>
+          </>
+        ) : guardado ? (
+          <span className="lista-guardada"><span className="lista-completa"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>Lista guardada</span>
+        ) : null}
+      </div>
     </>
   );
 }

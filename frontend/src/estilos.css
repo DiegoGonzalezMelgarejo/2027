@@ -405,30 +405,62 @@ i.m-presente { color: var(--verde); }
 i.m-tarde { color: var(--azul); }
 i.m-falta { color: var(--coral); }
 i.m-justificada { color: #8238e8; }
-.toma-lista { list-style: none; padding: 0; margin: 0; counter-reset: orden; }
-.toma-lista li { counter-increment: orden; display: flex; align-items: center; gap: var(--e3); padding: var(--e2) 0; border-bottom: 1px solid var(--linea); }
-.toma-lista li::before { content: counter(orden); width: 1.5em; text-align: right; color: var(--tinta-3); font-size: .9375rem; }
-.toma-lista .nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--e1); font-weight: 500; }
-.toma-lista .obs { font-size: .9375rem; min-height: 32px; width: 100%; max-width: 300px; }
-.toma-lista .faltas { font-size: .875rem; font-weight: 400; color: var(--tinta-3); }
-.sesion-fecha { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
-.sesion-titulo p { margin: 0; }
-.sesion-titulo .acciones { display: flex; gap: var(--e2); }
-.ayuda-lista { display: flex; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3); flex-wrap: wrap; padding-bottom: var(--e3); border-bottom: 1px solid var(--linea); }
-.solo-celular { display: none; }
-.nota-faltas { margin: var(--e3) 0 0; font-size: .875rem; }
-.marcas { display: flex; gap: var(--e2); }
-.btn-marca { min-height: 44px; padding: 0 var(--e3); font-weight: 500; background: var(--tarjeta); color: var(--tinta-3); border-color: var(--linea-fuerte); }
-.btn-marca:hover:not(:disabled) { background: var(--lila); }
-.btn-marca.elegida:disabled { opacity: 1; }
-.btn-marca.elegida.m-presente { background: #0b8562; border-color: #0b8562; color: #fff; }
-.btn-marca.elegida.m-tarde { background: #2a6fd3; border-color: #2a6fd3; color: #fff; }
-.btn-marca.elegida.m-falta { background: #d2324f; border-color: #d2324f; color: #fff; }
-.btn-marca.elegida.m-justificada { background: #8238e8; border-color: #8238e8; color: #fff; }
+/* Sesiones: el día como en un calendario, el tema y cómo va la lista. */
+.asistencia .tarjeta-titulo small, .lista-sesiones small, .toma-lista small { font-size: .8125rem; font-weight: 400; color: var(--tinta-3); }
+.asistencia .btn-plano { color: var(--indigo); }
+.asistencia .lista-sesiones button { display: flex; align-items: center; gap: var(--e3); padding: 10px; }
+.asistencia .lista-sesiones button.activa { box-shadow: inset 2px 0 var(--indigo); }
+.dia { width: 32px; flex-shrink: 0; text-align: center; font-size: .75rem; line-height: 1.2; color: var(--tinta-3); }
+.dia b { display: block; font-size: 1.45rem; font-weight: 300; line-height: 1.1; letter-spacing: -.02em; color: var(--tinta); }
+.sesion-tema { flex: 1; min-width: 0; line-height: 1.4; }
+.sesion-tema b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-sesiones button > small { white-space: nowrap; font-weight: 500; }
+.lista-sesiones small.azul { color: var(--azul); }
+.lista-sesiones small.coral { color: var(--coral); }
+.lista-completa { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--verde-velo); color: var(--verde); }
+
+/* La sesión abierta: fecha, reparto del grupo y la lista. */
+.sesion-titulo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e3); }
+.sesion-titulo h2 { margin: 0; font-size: 1.5rem; font-weight: 300; letter-spacing: -.015em; line-height: 1.25; }
+.sesion-titulo p { margin: var(--e1) 0 0; }
+.sesion-titulo .acciones { display: flex; margin: -4px -8px 0 0; }
+.sesion-titulo .btn-icono { color: var(--tinta-3); }
+.sesion-titulo .btn-icono:hover { background: var(--gris-velo); border-color: transparent; color: var(--tinta); }
+.sesion-titulo .borrar:hover:not(:disabled) { background: var(--coral-velo); color: var(--coral); }
+.reparto { display: flex; flex-wrap: wrap; gap: var(--e3) var(--e6); margin: var(--e5) 0 var(--e3); }
+.reparto dt { display: flex; align-items: center; gap: 6px; font-size: .8125rem; color: var(--tinta-3); }
+.reparto dt::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--linea-fuerte)); }
+.reparto dd { margin: 0; font-size: 1.6rem; font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
+.reparto-barra { display: flex; height: 3px; border-radius: 2px; overflow: hidden; background: var(--gris-velo); }
+.reparto-barra i { flex-basis: 0; background: var(--c, transparent); transition: flex-grow .3s var(--salida); }
+:is(.reparto, .reparto-barra, .marcas) .m-presente { --c: #12a87e; }
+:is(.reparto, .reparto-barra, .marcas) .m-tarde { --c: #3d8bf7; }
+:is(.reparto, .reparto-barra, .marcas) .m-falta { --c: #d2324f; }
+:is(.reparto, .reparto-barra, .marcas) .m-justificada { --c: #8f3df0; }
+.por-marcar { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 38px; margin-top: var(--e2); font-size: .875rem; color: var(--tinta-3); }
+.por-marcar button { margin-right: calc(var(--e2) * -1); }
+.toma-lista { list-style: none; padding: 0; margin: var(--e2) 0 0; counter-reset: orden; }
+.toma-lista li { counter-increment: orden; display: flex; align-items: center; gap: var(--e3); min-height: 60px; padding: var(--e2) 0; border-bottom: 1px solid var(--linea); }
+.toma-lista li::before { content: counter(orden); width: 1.25em; color: var(--tinta-3); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.toma-lista .nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-weight: 500; }
+.toma-lista .obs { font-size: .9375rem; min-height: 32px; width: 100%; max-width: 300px; margin-top: var(--e1); }
+.toma-lista .faltas { font-size: .8125rem; color: var(--tinta-3); white-space: nowrap; }
+/* Las cuatro marcas son un solo control: solo la elegida lleva color. */
+.marcas { display: flex; padding: 3px; border-radius: 6px; background: var(--gris-velo); }
+.btn-marca { min-height: 38px; padding: 0 var(--e3); font-size: .875rem; font-weight: 400; background: none; color: var(--tinta-2); border-color: transparent; }
+.btn-marca:hover:not(:disabled) { background: rgba(255, 255, 255, .7); border-color: transparent; color: var(--tinta); }
+.btn-marca:disabled { opacity: .7; }
+.btn-marca.elegida, .btn-marca.elegida:hover:not(:disabled) { opacity: 1; font-weight: 500; background: var(--tarjeta); box-shadow: 0 1px 3px rgba(70, 60, 140, .16), inset 0 -2px var(--c); }
+.btn-marca.elegida.m-presente { color: var(--verde); }
+.btn-marca.elegida.m-tarde { color: var(--azul); }
+.btn-marca.elegida.m-falta, .btn-marca.elegida.m-falta:hover:not(:disabled) { background: #d2324f; box-shadow: none; color: #fff; }
+.btn-marca.elegida.m-justificada { color: #7a2fe0; }
+.nota-faltas { margin: var(--e4) 0 0; font-size: .8125rem; color: var(--tinta-3); }
+.lista-guardada { display: flex; align-items: center; gap: var(--e2); min-height: 38px; margin-right: auto; color: var(--verde); font-weight: 500; }
+.asistencia .pie-lista { position: sticky; bottom: 0; margin: var(--e4) calc(var(--e5) * -1) calc(var(--e5) * -1); padding: var(--e3) var(--e5); border-top: 1px solid var(--linea); border-radius: 0 0 var(--r2) var(--r2); background: var(--tarjeta); }
 .pie-lista { display: flex; align-items: center; justify-content: flex-end; gap: var(--e3); padding-top: var(--e4); flex-wrap: wrap; }
 .pie-lista .tenue { margin-right: auto; }
 .pie-lista .aviso { flex-basis: 100%; margin: 0; }
-.asistencia .pie-lista { position: sticky; bottom: 0; background: var(--tarjeta); padding-bottom: var(--e4); margin-bottom: calc(var(--e4) * -1); }
 
 /* ----------------------------------------------------------------- notas */
 
@@ -562,23 +594,25 @@ input.corto { width: 108px; }
   .grafico-plano { height: 220px; }
 
   /* Las sesiones pasan a una tira horizontal para que la lista quede a la vista. */
-  .asistencia .panel-sesiones { max-height: none; overflow: visible; }
-  .asistencia .lista-sesiones { display: flex; gap: var(--e2); overflow-x: auto; margin-inline: calc(var(--e4) * -1); padding-inline: var(--e4); }
-  .asistencia .lista-sesiones li { flex: 0 0 200px; }
-  .asistencia .lista-sesiones button { height: 100%; border-color: var(--linea); }
+  .asistencia .panel-sesiones { max-height: none; overflow: visible; padding: 0; background: none; box-shadow: none; }
+  .asistencia .panel-sesiones .tarjeta-titulo { margin-bottom: var(--e1); }
+  .asistencia .panel-sesiones .btn-plano { margin-right: calc(var(--e2) * -1); }
+  .asistencia .lista-sesiones { display: flex; gap: var(--e2); overflow-x: auto; margin-inline: calc(var(--e4) * -1); padding: var(--e1) var(--e4) var(--e2); scrollbar-width: none; }
+  .asistencia .lista-sesiones li { flex: 0 0 232px; }
+  .asistencia .lista-sesiones button { height: 100%; background: var(--tarjeta); box-shadow: var(--sombra); }
+  .asistencia .lista-sesiones button.activa { background: var(--lila); box-shadow: inset 0 -2px var(--indigo); }
+  .lista-hoy { flex: 1 1 100%; }
+  .sesion-titulo h2 { font-size: 1.35rem; }
+  .sesion-titulo .btn-icono { width: 44px; min-height: 44px; }
+  .reparto { gap: var(--e2) var(--e4); justify-content: space-between; margin-top: var(--e4); }
+  .asistencia .pie-lista .tenue { font-size: .875rem; }
+  .asistencia .pie-lista:not(:has(.aviso)) { flex-wrap: nowrap; }
+  .reparto dt { gap: var(--e1); font-size: .75rem; }
   .toma-lista li { flex-wrap: wrap; gap: var(--e2); padding: var(--e3) 0; }
   .toma-lista .marcas { flex-basis: 100%; }
-  .toma-lista .marcas { gap: 6px; }
-  .toma-lista .btn-marca { flex: 1 1 auto; padding: 0 var(--e1); font-size: .875rem; }
-  .lista-hoy, .ayuda-lista button { flex: 1 1 100%; }
-  .ayuda-lista .tenue { display: none; }
-  .solo-celular { display: inline; }
-  .nota-faltas { margin-bottom: var(--e3); }
-  .sesion-titulo { flex-wrap: nowrap; align-items: flex-start; }
+  .toma-lista .btn-marca { flex: 1 1 auto; padding: 0 var(--e1); }
+  .asistencia .pie-lista { margin: var(--e4) calc(var(--e4) * -1) calc(var(--e4) * -1); padding: var(--e3) var(--e4); }
   .tabla-asistencia td.nombre { min-width: 112px; white-space: normal; line-height: 1.3; }
-  .asistencia .pie-lista:not(:has(.aviso)) { flex-wrap: nowrap; }
-  .asistencia .pie-lista { padding-block: var(--e3); border-top: 1px solid var(--linea); }
-  .asistencia .pie-lista .tenue { font-size: .9375rem; line-height: 1.25; }
 
   /* En el celular cada alumno es un bloque: nombre y resultado arriba, su camino debajo. */
   .tabla-camino, .tabla-camino tbody { display: block; }
