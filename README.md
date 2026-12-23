@@ -61,6 +61,7 @@ fecha, parroquia, ministro, libro, folio y número, padrinos.
 - Un alumno no puede tener dos inscripciones vigentes en el mismo sacramento y periodo.
 - La edad mínima del sacramento y el cupo del grupo solo generan avisos.
 - Un periodo cerrado no admite cambios. Nada se borra: un retiro cambia el estado de la inscripción.
+  La excepción es una sesión creada por error: el catequista o el coordinador la puede borrar, con su lista.
 - Si se agrega un requisito o un concepto de pago con el periodo abierto, `aplicarAInscritos: true` lo aplica
   a los ya inscritos.
 
@@ -133,7 +134,7 @@ asistencia, notas, documentos, pagos, cálculo de aptitud y cierre del periodo. 
 | Catequistas y usuarios | `/api/catequistas`, `GET /api/catequistas/{id}/grupos`, `/api/usuarios` |
 | Grupos | `/api/grupos?periodoId=`, `POST /api/grupos/{id}/catequistas`, `GET /api/grupos/{id}/asistencia`, `GET /api/grupos/{id}/cuentas` |
 | Inscripción | `POST /api/inscripciones`, `GET /api/inscripciones?periodoId=`, `PUT /api/inscripciones/{id}/grupo`, `POST /api/inscripciones/{id}/retiro` |
-| Asistencia | `/api/grupos/{id}/sesiones`, `GET` y `PUT /api/sesiones/{id}/asistencia` |
+| Asistencia | `/api/grupos/{id}/sesiones`, `PUT /api/grupos/{id}/sesiones/{sesionId}`, `DELETE /api/sesiones/{id}`, `GET` y `PUT /api/sesiones/{id}/asistencia` (una marca sin estado se quita) |
 | Trabajos | `/api/grupos/{id}/trabajos`, `GET` y `PUT /api/trabajos/{id}/notas` |
 | Documentos | `GET /api/inscripciones/{id}/documentos`, `PUT /api/documentos/{id}` |
 | Pagos | `GET /api/inscripciones/{id}/estado-cuenta`, `POST /api/cargos/{id}/pagos`, `POST /api/inscripciones/{id}/descuentos`, `DELETE /api/inscripciones/{id}/descuentos/{descuentoId}` |

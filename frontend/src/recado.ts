@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Cargo, Pago } from "./types";
 
-// Lo que un formulario le cuenta a la pantalla a la que vuelve: el pago que registró o la sesión que creó.
+// Lo que un formulario le cuenta a la pantalla a la que vuelve: el pago que registró o la sesión que creó o corrigió.
 // Se lee una sola vez.
 
 interface Recado {

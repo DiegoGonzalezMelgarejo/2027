@@ -385,20 +385,53 @@ let fallo = false;
     if (await page.locator('.lateral').getByRole('link', { name: 'Alumnos' }).count()) throw new Error('catequista ve Alumnos');
     await page.getByRole('link', { name: 'Tomar asistencia' }).click();
     for (const f of ['2026-04-04', '2026-04-11', '2026-04-18']) {
-      await abrir('Nueva sesión');
+      await abrir('Otra fecha');
       await form().getByLabel('Fecha').fill(f);
       await form().getByLabel('Tema').fill('Tema ' + f);
       await guardar('Crear');
-      await page.getByRole('heading', { name: new RegExp('Tema ' + f) }).waitFor();
+      await page.getByText('Clase · Tema ' + f).waitFor();
       const filas = page.locator('.toma-lista li');
       await filas.first().waitFor();
-      await filas.filter({ hasText: 'Luis' }).getByRole('button', { name: 'F', exact: true }).click();
+      await filas.filter({ hasText: 'Luis' }).getByRole('button', { name: 'Falta', exact: true }).click();
       await page.getByRole('button', { name: 'Marcar el resto presentes' }).click();
       await page.getByRole('button', { name: /Guardar lista/ }).click();
       await page.getByText('Lista guardada').waitFor();
     }
-    await page.getByText(/Alerta de faltas/).first().waitFor();
+    const deLuis = page.locator('.toma-lista li').filter({ hasText: 'Luis' });
+    await deLuis.getByText('3 faltas').waitFor();
+    await deLuis.getByText('Alerta').waitFor();
+    if (await page.locator('.lista-sesiones').getByText('Completa').count() !== 3) throw new Error('las tres listas deben salir completas');
     await shot('asistencia');
+  });
+  await paso('catequista: lista de hoy, quitar una marca, corregir y borrar', async () => {
+    const sesiones = page.locator('.lista-sesiones button');
+    const deLuis = page.locator('.toma-lista li').filter({ hasText: 'Luis' });
+    const falta = deLuis.getByRole('button', { name: 'Falta', exact: true });
+    await page.getByRole('button', { name: 'Tomar lista de hoy' }).click();
+    await sesiones.filter({ hasText: 'Hoy' }).getByText('Sin lista').waitFor();
+    if (await page.getByRole('button', { name: 'Tomar lista de hoy' }).count()) throw new Error('la lista de hoy ya está abierta');
+
+    // La cuenta de faltas cambia al marcar; tocar otra vez quita la marca, también una ya guardada.
+    await falta.click();
+    await deLuis.getByText('4 faltas').waitFor();
+    await page.getByRole('button', { name: 'Guardar lista (1)' }).click();
+    await sesiones.filter({ hasText: 'Hoy' }).getByText('Falta 1').waitFor();
+    await falta.click();
+    await deLuis.getByText('3 faltas').waitFor();
+    await page.getByRole('button', { name: 'Guardar lista (1)' }).click();
+    await sesiones.filter({ hasText: 'Hoy' }).getByText('Sin lista').waitFor();
+    if (await falta.getAttribute('aria-pressed') !== 'false') throw new Error('no se quitó la marca');
+
+    // Se creó con la fecha equivocada: se corrige y después se borra.
+    await page.getByRole('link', { name: 'Editar sesión' }).click();
+    await form().getByLabel('Fecha').fill('2026-04-25');
+    await form().getByLabel('Tipo').selectOption('RETIRO');
+    await guardar();
+    await page.getByRole('heading', { name: /25 de abril/ }).waitFor();
+    await page.getByRole('button', { name: 'Tomar lista de hoy' }).waitFor();
+    await page.getByRole('button', { name: 'Borrar sesión' }).click();
+    await page.getByText('Clase · Tema 2026-04-18').waitFor();
+    if (await sesiones.count() !== 3) throw new Error('la sesión no se borró');
   });
   await paso('catequista: aptitud de su grupo', async () => {
     await page.locator('.lateral').getByRole('link', { name: 'Estado de apto' }).click();
@@ -424,12 +457,12 @@ let fallo = false;
     // La fecha abre la lista de esa sesión, no la más reciente.
     await page.locator('.pestanas').getByRole('button', { name: 'Asistencia' }).click();
     await page.getByRole('link', { name: 'Abrir la lista del 04/04/2026' }).click();
-    await page.getByRole('heading', { name: /Tema 2026-04-04/ }).waitFor();
+    await page.getByText('Clase · Tema 2026-04-04').waitFor();
   });
   await paso('cambios sin guardar', async () => {
     await ir('Asistencia');
     const deLuis = page.locator('.toma-lista li').filter({ hasText: 'Luis' });
-    await deLuis.getByRole('button', { name: 'J', exact: true }).click();
+    await deLuis.getByRole('button', { name: 'Justificada', exact: true }).click();
     let preguntas = 0;
     page.removeAllListeners('dialog');
     const rechazar = (d) => { preguntas++; d.dismiss(); };
@@ -439,7 +472,7 @@ let fallo = false;
     if (preguntas !== 1 || !page.url().includes('/asistencia')) throw new Error('salió sin confirmar: ' + preguntas + ' ' + page.url());
     await page.locator('.lista-sesiones button').nth(1).click();
     if (preguntas !== 2) throw new Error('cambió de sesión sin confirmar');
-    if (await deLuis.getByRole('button', { name: 'J', exact: true }).getAttribute('aria-pressed') !== 'true') throw new Error('se perdió la marca');
+    if (await deLuis.getByRole('button', { name: 'Justificada', exact: true }).getAttribute('aria-pressed') !== 'true') throw new Error('se perdió la marca');
     page.off('dialog', rechazar);
     page.on('dialog', (d) => d.accept());
     await ir('Inicio');
@@ -508,6 +541,7 @@ let fallo = false;
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Asistencia' }).click();
     await page.locator('.toma-lista li').first().waitFor();
     await shot('movil-asistencia');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('la asistencia se desborda en el celular');
   });
   } catch (e) { fallo = true; }
   // Errores de consola esperados: el 401 de la clave incorrecta y el 404 del grupo que no existe.

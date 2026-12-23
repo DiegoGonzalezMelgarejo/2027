@@ -125,6 +125,18 @@ export function fecha(iso: string | null | undefined) {
   return `${d}/${m}/${a}`;
 }
 
+/** Con el día de la semana, que es como se recuerda un encuentro: "Sábado 18 de julio", o "Sáb 18 jul" si es corta. */
+export function fechaConDia(iso: string, corta = false) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const f = new Date(a, m - 1, d);
+  const parte = (o: Intl.DateTimeFormatOptions) => f.toLocaleDateString("es", o).replace(".", "");
+  const dia = parte({ weekday: corta ? "short" : "long" });
+  const mes = parte({ month: corta ? "short" : "long" });
+  const texto = corta ? `${dia} ${d} ${mes}` : `${dia} ${d} de ${mes}`;
+  const anio = a === new Date().getFullYear() ? "" : corta ? ` ${a}` : ` de ${a}`;
+  return texto.charAt(0).toUpperCase() + texto.slice(1) + anio;
+}
+
 export const hoy = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

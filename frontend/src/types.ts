@@ -219,9 +219,11 @@ export interface AsistenciaFila {
   observacion: string | null;
 }
 
-/** Asistencia de todo el grupo: sesiones de la más reciente a la más antigua y las marcas de sus alumnos. */
+/** Asistencia de todo el grupo: sesiones de la más reciente a la más antigua, sus alumnos vigentes y las marcas de ellos. */
 export interface AsistenciaGrupo {
   sesiones: Sesion[];
+  /** `inscrito`: desde cuándo está inscrito. `faltas`: sin justificar en todo el periodo. */
+  alumnos: { inscripcionId: number; inscrito: string; faltas: number }[];
   marcas: { sesionId: number; inscripcionId: number; estado: EstadoAsistencia }[];
 }
 

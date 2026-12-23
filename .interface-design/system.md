@@ -35,7 +35,9 @@ y pocos colores vivos sobre un fondo gris lila.
   Configuración. Con 6 opciones o menos no lleva secciones. La pantalla se titula igual que su enlace.
 
 ## Celular
-- Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho y "Guardar lista" siempre a la vista.
+- Asistencia: sesiones en tira horizontal, cuatro botones a lo ancho, con la palabra completa, y "Guardar lista" siempre a la vista.
+  "Tomar lista de hoy" es la acción principal; Editar y Borrar son de la sesión abierta. Tocar la marca elegida la quita.
+- Estado de una lista: Completa en verde, Faltan N en azul, Sin lista en coral si ya pasó y en azul si es hoy, Programada en gris.
 - Estado de apto: cada alumno es un bloque. Las demás tablas se desplazan dentro de su tarjeta.
 
 ## Uso (reglas tomadas de la skill ui-ux-pro-max)

@@ -22,6 +22,7 @@ const FormInscripcion = parte(pantallas.inscripciones, "FormInscripcion");
 const RetirarInscripcion = parte(pantallas.inscripciones, "RetirarInscripcion");
 const Asistencia = lazy(pantallas.asistencia);
 const FormSesion = parte(pantallas.asistencia, "FormSesion");
+const EditarSesion = parte(pantallas.asistencia, "EditarSesion");
 const Trabajos = lazy(pantallas.trabajos);
 const FormTrabajo = parte(pantallas.trabajos, "FormTrabajo");
 const EditarTrabajo = parte(pantallas.trabajos, "EditarTrabajo");
@@ -124,6 +125,7 @@ export default function App() {
             <Route path="grupos/:id" element={<DetalleGrupo />} />
             <Route element={<Formularios />}>
               <Route path="asistencia/sesiones/nueva" element={<FormSesion />} />
+              <Route path="asistencia/sesiones/:id/editar" element={<EditarSesion />} />
               <Route path="trabajos/nuevo" element={<FormTrabajo />} />
               <Route path="trabajos/:id/editar" element={<EditarTrabajo />} />
             </Route>

@@ -143,11 +143,32 @@ class FlujoCompletoTest {
         llamar(get("/api/grupos/" + grupo + "/asistencia"), cat, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.sesiones.length()").value(3))
                 .andExpect(jsonPath("$.sesiones[0].fecha").value("2027-03-03"))
-                .andExpect(jsonPath("$.marcas.length()").value(3));
+                .andExpect(jsonPath("$.marcas.length()").value(3))
+                .andExpect(jsonPath("$.alumnos.length()").value(1))
+                .andExpect(jsonPath("$.alumnos[0].faltas").value(2));
+
+        // Una sesion creada por error: se corrige la fecha, se quita una marca y se borra con su lista
+        long error = id(llamar(post("/api/grupos/" + grupo + "/sesiones"), cat, "{\"fecha\":\"2027-03-20\"}"));
+        llamar(put("/api/grupos/" + grupo + "/sesiones/" + error), cat, "{\"fecha\":\"2027-03-10\",\"tema\":\"Credo\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fecha").value("2027-03-10"));
+        String marca = "{\"marcas\":[{\"inscripcionId\":" + inscripcion + ",\"estado\":%s}]}";
+        llamar(put("/api/sesiones/" + error + "/asistencia"), cat, marca.formatted("\"FALTA\""))
+                .andExpect(jsonPath("$[0].estado").value("FALTA"));
+        llamar(put("/api/sesiones/" + error + "/asistencia"), cat, marca.formatted("null"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].estado").isEmpty());
+        llamar(put("/api/sesiones/" + error + "/asistencia"), cat, marca.formatted("\"FALTA\"")).andExpect(status().isOk());
+        llamar(delete("/api/sesiones/" + error), cat, null).andExpect(status().isNoContent());
+        llamar(get("/api/grupos/" + grupo + "/asistencia"), cat, null)
+                .andExpect(jsonPath("$.sesiones.length()").value(3))
+                .andExpect(jsonPath("$.alumnos[0].faltas").value(2));
         llamar(get("/api/grupos/" + grupo + "/cuentas"), cat, null).andExpect(status().isForbidden());
         long ajeno = id(llamar(post("/api/grupos"), coord,
                 "{\"periodoId\":" + periodo + ",\"sacramentoId\":2,\"nombre\":\"B\"}"));
         llamar(get("/api/grupos/" + ajeno + "/asistencia"), cat, null).andExpect(status().isForbidden());
+        long sesionAjena = id(llamar(post("/api/grupos/" + ajeno + "/sesiones"), coord, "{\"fecha\":\"2027-03-01\"}"));
+        llamar(delete("/api/sesiones/" + sesionAjena), cat, null).andExpect(status().isForbidden());
+        llamar(put("/api/grupos/" + grupo + "/sesiones/" + sesionAjena), coord, "{\"fecha\":\"2027-03-01\"}")
+                .andExpect(status().isConflict());
         llamar(get("/api/grupos/" + ajeno + "/cuentas"), coord, null).andExpect(jsonPath("$.length()").value(0));
 
         // Detalle del catequista: solo sus grupos, y solo lo consulta el coordinador

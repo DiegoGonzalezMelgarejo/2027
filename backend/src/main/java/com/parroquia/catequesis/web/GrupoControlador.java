@@ -102,13 +102,20 @@ public class GrupoControlador {
         return SesionResp.de(asistencia.guardarSesion(id, sesionId, req));
     }
 
+    @DeleteMapping("/sesiones/{sesionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('COORDINADOR', 'CATEQUISTA')")
+    public void borrarSesion(@PathVariable Long sesionId) {
+        asistencia.borrarSesion(sesionId);
+    }
+
     @GetMapping("/sesiones/{sesionId}/asistencia")
     @PreAuthorize("hasAnyRole('COORDINADOR', 'CATEQUISTA')")
     public List<AsistenciaResp> lista(@PathVariable Long sesionId) {
         return asistencia.lista(sesionId);
     }
 
-    /** Toma de lista: se envian las marcas de uno o varios alumnos. */
+    /** Toma de lista: se envian las marcas de uno o varios alumnos; sin estado, la marca se quita. */
     @PutMapping("/sesiones/{sesionId}/asistencia")
     @PreAuthorize("hasAnyRole('COORDINADOR', 'CATEQUISTA')")
     public List<AsistenciaResp> tomarLista(@PathVariable Long sesionId, @Valid @RequestBody ListaAsistenciaReq req) {
