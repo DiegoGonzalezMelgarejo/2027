@@ -42,7 +42,10 @@ public class AsistenciaServicio {
     @Transactional(readOnly = true)
     public AsistenciaGrupoResp delGrupo(Long grupoId) {
         List<SesionResp> lista = sesiones(grupoId).stream().map(SesionResp::de).toList().reversed();
-        return new AsistenciaGrupoResp(lista, asistencias.findVigentesPorGrupo(grupoId).stream()
+        List<AlumnoGrupoResp> alumnos = inscripciones.findVigentesPorGrupo(grupoId).stream()
+                .map(i -> new AlumnoGrupoResp(i.getId(), i.getFecha(), asistencias.contar(i, EstadoAsistencia.FALTA)))
+                .toList();
+        return new AsistenciaGrupoResp(lista, alumnos, asistencias.findVigentesPorGrupo(grupoId).stream()
                 .map(a -> new MarcaGrupoResp(a.getSesion().getId(), a.getInscripcion().getId(), a.getEstado()))
                 .toList());
     }
@@ -51,6 +54,9 @@ public class AsistenciaServicio {
         Grupo g = grupos.grupo(grupoId);
         Buscar.periodoAbierto(g.getPeriodo());
         Sesion s = sesionId == null ? new Sesion() : sesion(sesionId);
+        if (sesionId != null && !s.getGrupo().getId().equals(grupoId)) {
+            throw new ReglaNegocioException("La sesión " + sesionId + " no es de este grupo");
+        }
         s.setGrupo(g);
         s.setFecha(req.fecha());
         s.setTema(req.tema());
@@ -58,6 +64,15 @@ public class AsistenciaServicio {
             s.setTipo(req.tipo());
         }
         return sesiones.save(s);
+    }
+
+    /** Para una sesion creada por error. Se borra con su lista. */
+    public void borrarSesion(Long id) {
+        Sesion s = sesion(id);
+        Buscar.periodoAbierto(s.getGrupo().getPeriodo());
+        asistencias.deleteAll(asistencias.findBySesionId(id));
+        asistencias.flush();
+        sesiones.delete(s);
     }
 
     private Sesion sesion(Long id) {
@@ -88,6 +103,10 @@ public class AsistenciaServicio {
             Inscripcion i = Buscar.o404(inscripciones, marca.inscripcionId(), "Inscripción");
             if (i.getGrupo() == null || !i.getGrupo().getId().equals(s.getGrupo().getId()) || !i.isVigente()) {
                 throw new ReglaNegocioException("La inscripción " + i.getId() + " no es un alumno vigente de este grupo");
+            }
+            if (marca.estado() == null) {
+                asistencias.findBySesionIdAndInscripcionId(sesionId, i.getId()).ifPresent(asistencias::delete);
+                continue;
             }
             Asistencia a = asistencias.findBySesionIdAndInscripcionId(sesionId, i.getId()).orElseGet(() -> {
                 Asistencia nueva = new Asistencia();

@@ -60,7 +60,8 @@ public final class MovimientosDtos {
         }
     }
 
-    public record MarcaAsistencia(@NotNull Long inscripcionId, @NotNull EstadoAsistencia estado, String observacion) {
+    /** @param estado null quita la marca: el alumno vuelve a quedar sin marcar */
+    public record MarcaAsistencia(@NotNull Long inscripcionId, EstadoAsistencia estado, String observacion) {
     }
 
     public record ListaAsistenciaReq(@NotEmpty List<@Valid MarcaAsistencia> marcas) {
@@ -73,8 +74,16 @@ public final class MovimientosDtos {
     public record MarcaGrupoResp(Long sesionId, Long inscripcionId, EstadoAsistencia estado) {
     }
 
-    /** Sesiones del grupo, de la mas reciente a la mas antigua, y las marcas de sus alumnos vigentes. */
-    public record AsistenciaGrupoResp(List<SesionResp> sesiones, List<MarcaGrupoResp> marcas) {
+    /**
+     * @param inscrito desde cuando esta inscrito; en las sesiones anteriores no se espera su marca
+     * @param faltas   sin justificar en todo el periodo, tambien las que trae de otro grupo
+     */
+    public record AlumnoGrupoResp(Long inscripcionId, LocalDate inscrito, long faltas) {
+    }
+
+    /** Sesiones del grupo, de la mas reciente a la mas antigua, sus alumnos vigentes y las marcas de ellos. */
+    public record AsistenciaGrupoResp(List<SesionResp> sesiones, List<AlumnoGrupoResp> alumnos,
+                                      List<MarcaGrupoResp> marcas) {
     }
 
     public record TrabajoReq(@NotBlank String titulo, String descripcion, LocalDate fechaEntrega, Boolean obligatorio) {

@@ -27,7 +27,7 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 | | Alumnos: buscador, datos, historial y **una ficha por sacramento** con su registro y padrinos | ✓ | ✓ | |
 | | Inscripciones: lista, nueva inscripción en uno o varios sacramentos, ficha con documentos, estado de cuenta y apto, cambio de grupo, retiro | ✓ | ✓ | |
 | | Pagos: caja por alumno, cuotas con saldo y vencimiento, abonos parciales, **descuento con anotación** | ✓ (descuenta) | ✓ | |
-| Catequesis | Asistencia: sesiones del grupo, toma de lista P/T/F/J (pensada para celular), alerta a las N faltas | ✓ | | ✓ |
+| Catequesis | Asistencia: **lista de hoy** en un toque, sesiones con el estado de su lista (completa, incompleta, sin lista), corregir o borrar una sesión, faltas junto a cada nombre y alerta a las N faltas (pensada para celular) | ✓ | | ✓ |
 | | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
 | | Grupos y asignación de catequistas, Catequistas | ✓ | | |
