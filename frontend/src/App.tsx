@@ -51,6 +51,7 @@ const EditarCatequista = parte(pantallas.catequistas, "EditarCatequista");
 const Usuarios = lazy(pantallas.usuarios);
 const NuevoUsuario = parte(pantallas.usuarios, "NuevoUsuario");
 const Periodos = lazy(pantallas.periodos);
+const DetallePeriodo = lazy(pantallas.detallePeriodo);
 const FormPeriodo = parte(pantallas.periodos, "FormPeriodo");
 const Sacramentos = lazy(pantallas.sacramentos);
 const FormSacramento = parte(pantallas.sacramentos, "FormSacramento");
@@ -136,6 +137,7 @@ export default function App() {
             <Route path="catequistas/:id" element={<DetalleCatequista />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="periodos" element={<Periodos />} />
+            <Route path="periodos/:id" element={<DetallePeriodo />} />
             <Route path="sacramentos" element={<Sacramentos />} />
             <Route path="grupos" element={<Grupos />} />
             <Route path="requisitos" element={<Requisitos />} />

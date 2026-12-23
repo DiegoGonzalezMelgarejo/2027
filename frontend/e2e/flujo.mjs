@@ -340,6 +340,28 @@ let fallo = false;
     await page.getByRole('button', { name: 'Volver' }).click();
     await page.getByRole('heading', { name: 'Marta Ruiz' }).waitFor();
   });
+  await paso('resumen del periodo', async () => {
+    await ir('Periodos');
+    await page.getByRole('row').filter({ hasText: '2027' }).getByRole('cell', { name: '3 faltas' }).click();
+    await page.getByRole('heading', { name: 'Periodo 2027' }).waitFor();
+    // Ana, Luis y Juan, que prepara dos sacramentos; Sofía se retiró y no cuenta.
+    const dato = (nombre) => page.locator('.datos div').filter({ has: page.getByText(nombre, { exact: true }) }).locator('dd');
+    if (await dato('Alumnos').innerText() !== '3') throw new Error('alumnos: ' + await dato('Alumnos').innerText());
+    if (await dato('Inscripciones').innerText() !== '4') throw new Error('inscripciones: ' + await dato('Inscripciones').innerText());
+    // Cobros: 60 de Ana, 60 de Luis y 80 de Juan. Pagado: los 60 de Ana y 10 de Luis.
+    await page.locator('.resumen').getByText('$ 70,00').waitFor();
+    await page.locator('.resumen').getByText('$ 200,00').waitFor();
+    await page.locator('.resumen').getByText('$ 130,00').first().waitFor();
+    await shot('periodo-resumen');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot('movil-periodo-resumen');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('el resumen del periodo se sale en el celular');
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.getByRole('link', { name: 'Grupo A', exact: true }).click();
+    await page.getByRole('heading', { name: 'Primera Comunión · Grupo A' }).waitFor();
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await page.getByRole('heading', { name: 'Periodo 2027' }).waitFor();
+  });
   await paso('inicio coordinador', async () => {
     await ir('Inicio');
     await page.getByText('Inscritos vigentes').waitFor();

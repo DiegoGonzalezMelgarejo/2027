@@ -27,18 +27,21 @@ public class DocumentoPagoServicio {
     private final PagoRepositorio pagos;
     private final DescuentoRepositorio descuentos;
     private final GrupoRepositorio grupos;
+    private final PeriodoRepositorio periodos;
     private final GeneradorObligaciones generador;
     private final Acceso acceso;
 
     public DocumentoPagoServicio(InscripcionRepositorio inscripciones, DocumentoEntregadoRepositorio documentos,
                                  CargoRepositorio cargos, PagoRepositorio pagos, DescuentoRepositorio descuentos,
-                                 GrupoRepositorio grupos, GeneradorObligaciones generador, Acceso acceso) {
+                                 GrupoRepositorio grupos, PeriodoRepositorio periodos, GeneradorObligaciones generador,
+                                 Acceso acceso) {
         this.inscripciones = inscripciones;
         this.documentos = documentos;
         this.cargos = cargos;
         this.pagos = pagos;
         this.descuentos = descuentos;
         this.grupos = grupos;
+        this.periodos = periodos;
         this.generador = generador;
         this.acceso = acceso;
     }
@@ -103,14 +106,24 @@ public class DocumentoPagoServicio {
     @Transactional(readOnly = true)
     public List<CuentaResp> cuentasDelGrupo(Long grupoId) {
         Grupo g = Buscar.o404(grupos, grupoId, "Grupo");
-        List<Inscripcion> delGrupo = inscripciones.filtrar(g.getPeriodo().getId(), null, grupoId);
-        if (delGrupo.isEmpty()) {
+        return cuentas(inscripciones.filtrar(g.getPeriodo().getId(), null, grupoId));
+    }
+
+    /** Cuentas de todas las inscripciones vigentes del periodo. */
+    @Transactional(readOnly = true)
+    public List<CuentaResp> cuentasDelPeriodo(Long periodoId) {
+        Buscar.o404(periodos, periodoId, "Periodo");
+        return cuentas(inscripciones.filtrar(periodoId, null, null));
+    }
+
+    private List<CuentaResp> cuentas(List<Inscripcion> lista) {
+        if (lista.isEmpty()) {
             return List.of();
         }
-        Map<Long, List<CargoResp>> porInscripcion = cargos.findConPagos(delGrupo).stream()
+        Map<Long, List<CargoResp>> porInscripcion = cargos.findConPagos(lista).stream()
                 .collect(Collectors.groupingBy(c -> c.getInscripcion().getId(),
                         Collectors.mapping(CargoResp::de, Collectors.toList())));
-        return delGrupo.stream().map(i -> {
+        return lista.stream().map(i -> {
             List<CargoResp> suyos = porInscripcion.getOrDefault(i.getId(), List.of());
             return new CuentaResp(i.getId(), i.getAlumno().getId(), MovimientosDtos.nombre(i.getAlumno()),
                     i.getSacramento().getNombre(), sumar(suyos, CargoResp::monto), sumar(suyos, CargoResp::pagado),

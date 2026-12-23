@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api";
 import { usePeriodo } from "../periodo";
 import type { EstadoPeriodo, Periodo } from "../types";
 import { Formulario, useVolver } from "../components/Formulario";
 import { Aviso, Campo, Encabezado, Insignia, fecha, titulo, useAccion } from "../components/ui";
 
-const COLOR: Record<EstadoPeriodo, "azul" | "verde" | "gris"> = { PLANIFICADO: "azul", ABIERTO: "verde", CERRADO: "gris" };
+export const COLOR_ESTADO: Record<EstadoPeriodo, "azul" | "verde" | "gris"> = { PLANIFICADO: "azul", ABIERTO: "verde", CERRADO: "gris" };
 
 export default function Periodos() {
   const { periodos, recargar, elegir } = usePeriodo();
   const accion = useAccion();
+  const navegar = useNavigate();
   const [mensaje, setMensaje] = useState<string | null>(null);
 
   const cambiarEstado = (p: Periodo, estado: EstadoPeriodo) => {
@@ -39,17 +40,17 @@ export default function Periodos() {
       <Aviso>{accion.error}</Aviso>
       <Aviso tipo="ok">{mensaje}</Aviso>
       <div className="tarjeta">
-        <table>
+        <table className="clicable">
           <thead>
             <tr><th>Nombre</th><th>Desde</th><th>Hasta</th><th>Estado</th><th>Alerta de faltas</th><th>Nota mínima</th><th></th></tr>
           </thead>
           <tbody>
             {periodos.map((p) => (
-              <tr key={p.id}>
-                <td><b>{p.nombre}</b></td>
+              <tr key={p.id} onClick={(e) => !(e.target as HTMLElement).closest("a, button") && navegar(`/periodos/${p.id}`)}>
+                <td><Link className="fila-enlace" to={`/periodos/${p.id}`}>{p.nombre}</Link></td>
                 <td>{fecha(p.fechaInicio)}</td>
                 <td>{fecha(p.fechaFin)}</td>
-                <td><Insignia color={COLOR[p.estado]}>{titulo(p.estado)}</Insignia></td>
+                <td><Insignia color={COLOR_ESTADO[p.estado]}>{titulo(p.estado)}</Insignia></td>
                 <td>{p.faltasAlerta} faltas</td>
                 <td>{p.notaMinima}</td>
                 <td className="derecha botones">
