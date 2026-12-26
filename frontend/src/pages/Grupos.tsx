@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { api } from "../api";
+import { useAuth } from "../auth";
 import { useFiltroId } from "../filtros";
 import { usePeriodo } from "../periodo";
 import type { Catequista, Grupo, RolCatequista } from "../types";
@@ -11,13 +12,19 @@ import {
   Aviso, Campo, Cargando, Encabezado, Vacio, nulo, numONulo, titulo, useAccion, useCargar,
 } from "../components/ui";
 
+/** El coordinador administra todos los grupos; el catequista consulta los suyos. */
 export default function Grupos() {
+  const { puede } = useAuth();
+  const coordina = puede("COORDINADOR");
   const { periodo } = usePeriodo();
   const grupos = useGrupos();
   const [sacramentoId, setSacramentoId] = useFiltroId("sacramentoId");
   const accion = useAccion();
   const navegar = useNavigate();
-  const cerrado = periodo?.estado === "CERRADO";
+  const editable = coordina && !!periodo && periodo.estado !== "CERRADO";
+
+  // Lo normal es que el catequista tenga un solo grupo: se abre directamente.
+  if (!coordina && !grupos.cargando && grupos.datos.length === 1) return <Navigate to={`/grupos/${grupos.datos[0].id}`} replace />;
 
   const lista = sacramentoId ? grupos.datos.filter((g) => g.sacramentoId === sacramentoId) : grupos.datos;
 
@@ -31,17 +38,19 @@ export default function Grupos() {
 
   return (
     <>
-      <Encabezado titulo={`Grupos de ${periodo?.nombre ?? ""}`}>
-        <SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} />
-        {periodo && !cerrado && <Link className="boton" to="/grupos/nuevo">Nuevo grupo</Link>}
+      <Encabezado titulo={coordina ? `Grupos de ${periodo?.nombre ?? ""}` : grupos.datos.length > 1 ? "Mis grupos" : "Mi grupo"}>
+        {coordina && <SelectorSacramento valor={sacramentoId} onCambio={setSacramentoId} />}
+        {editable && <Link className="boton" to="/grupos/nuevo">Nuevo grupo</Link>}
       </Encabezado>
       <Aviso>{grupos.error || accion.error}</Aviso>
       <Cargando activo={grupos.cargando} />
-      {!grupos.cargando && lista.length === 0 && <Vacio>No hay grupos en este periodo.</Vacio>}
+      {!grupos.cargando && !grupos.error && lista.length === 0 && (
+        <Vacio>{coordina ? "No hay grupos en este periodo." : "No tiene un grupo asignado en este periodo. Pida al coordinador que se lo asigne."}</Vacio>
+      )}
       {lista.length > 0 && (
         <div className="tarjeta">
           <table className="clicable">
-            <thead><tr><th>Grupo</th><th>Sacramento</th><th>Horario</th><th>Aula</th><th>Cupo</th><th>Catequistas</th><th></th></tr></thead>
+            <thead><tr><th>Grupo</th><th>Sacramento</th><th>Horario</th><th>Aula</th><th>Cupo</th><th>Catequistas</th>{editable && <th></th>}</tr></thead>
             <tbody>
               {lista.map((g) => (
                 <tr key={g.id} onClick={(e) => !(e.target as HTMLElement).closest("a, button") && navegar(`/grupos/${g.id}`)}>
@@ -55,14 +64,16 @@ export default function Grupos() {
                     {g.catequistas.map((c) => (
                       <span key={c.catequistaId} className="chip">
                         {c.nombres} <small>({titulo(c.rol)})</small>
-                        {!cerrado && <button className="btn-icono" aria-label={`Quitar a ${c.nombres}`} onClick={() => quitar(g, c)}>×</button>}
+                        {editable && <button className="btn-icono" aria-label={`Quitar a ${c.nombres}`} onClick={() => quitar(g, c)}>×</button>}
                       </span>
                     ))}
                   </td>
-                  <td className="derecha botones">
-                    {!cerrado && <Link className="boton btn-sec" to={`/grupos/${g.id}/catequistas/nuevo`}>Asignar catequista</Link>}
-                    {!cerrado && <Link className="boton btn-sec" to={`/grupos/${g.id}/editar`}>Editar</Link>}
-                  </td>
+                  {editable && (
+                    <td className="derecha botones">
+                      <Link className="boton btn-sec" to={`/grupos/${g.id}/catequistas/nuevo`}>Asignar catequista</Link>
+                      <Link className="boton btn-sec" to={`/grupos/${g.id}/editar`}>Editar</Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
