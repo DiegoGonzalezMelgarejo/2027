@@ -111,6 +111,20 @@ curl -s localhost:8080/api/auth/login -H 'Content-Type: application/json' \
 
 `/actuator/health` responde sin autenticación para los chequeos de salud del proveedor de nube.
 
+### Publicar gratis (Render + Neon)
+
+El [`Dockerfile`](Dockerfile) arma una sola imagen con las pantallas y la API, y [`render.yaml`](render.yaml)
+describe el servicio gratis de Render. La base de datos va en Neon.
+
+1. En Neon, crear un proyecto y copiar la cadena de conexión en formato **Java** (`jdbc:postgresql://...`).
+2. En Render, **New > Blueprint**, elegir este repositorio y pegar esa cadena en `DB_URL`.
+   Render genera `JWT_SECRETO` y `ADMIN_CLAVE`; la clave del usuario `coordinador` se ve en **Environment**.
+3. Opcional: ejecutar [`despliegue/datos-ejemplo.sql`](despliegue/datos-ejemplo.sql) en el SQL Editor de Neon
+   para probar con datos inventados.
+
+No usar el perfil `dev` en internet: su clave y su secreto son públicos. El servicio gratis se duerme tras
+15 minutos sin uso y tarda uno o dos minutos en despertar.
+
 ## Pruebas
 
 ```bash

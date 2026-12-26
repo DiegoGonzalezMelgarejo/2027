@@ -1,0 +1,17 @@
+# Plan gratis de Render. La base de datos está en Neon, porque la gratuita de Render caduca a los 30 días.
+services:
+  - type: web
+    name: catequesis-2027
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /actuator/health
+    envVars:
+      # Cadena de conexión "Java" de Neon: ya incluye usuario y clave
+      - key: DB_URL
+        sync: false
+      - key: JWT_SECRETO
+        generateValue: true
+      # Clave del primer coordinador: se ve en Render, en Environment
+      - key: ADMIN_CLAVE
+        generateValue: true
