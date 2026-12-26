@@ -41,6 +41,7 @@ export const MENU: { seccion: string | null; enlaces: Enlace[] }[] = [
   {
     seccion: "Catequesis",
     enlaces: [
+      { a: "/grupos", texto: "Mi grupo", Icono: Shapes, roles: [K] },
       { a: "/asistencia", texto: "Asistencia", Icono: CalendarCheck, roles: [C, K] },
       { a: "/trabajos", texto: "Trabajos y notas", corto: "Notas", Icono: NotebookPen, roles: [C, K] },
       { a: "/aptitud", texto: "Estado de apto", corto: "Aptos", Icono: BadgeCheck, roles: [C, S, K] },
@@ -69,9 +70,15 @@ export default function Layout() {
   const anterior = useRef(pathname);
   useProtegerSalida();
 
+  // Con pocas pantallas (el catequista), en el celular van en una barra al alcance del pulgar.
+  const propios = MENU.flatMap((g) => g.enlaces).filter((e) => sesion && e.roles.includes(sesion.rol));
+  const barraInferior = propios.length <= 5;
+  // Una lista corta se lee de un vistazo: no necesita secciones.
+  const conSecciones = propios.length > 6;
+
   // Al cambiar de pantalla: título de la pestaña, arriba del todo y foco en el contenido.
   useEffect(() => {
-    const enlace = MENU.flatMap((g) => g.enlaces).find((e) => e.a !== "/" && pathname.startsWith(e.a));
+    const enlace = propios.find((e) => e.a !== "/" && pathname.startsWith(e.a));
     document.title = enlace ? `${enlace.texto} · Catequesis` : "Catequesis 2027";
     if (anterior.current === pathname) return;
     anterior.current = pathname;
@@ -80,12 +87,6 @@ export default function Layout() {
     if (!contenido.current?.contains(document.activeElement)) contenido.current?.focus({ preventScroll: true });
   }, [pathname]);
   if (!sesion) return null;
-
-  // Con pocas pantallas (el catequista), en el celular van en una barra al alcance del pulgar.
-  const propios = MENU.flatMap((g) => g.enlaces).filter((e) => e.roles.includes(sesion.rol));
-  const barraInferior = propios.length <= 5;
-  // Una lista corta se lee de un vistazo: no necesita secciones.
-  const conSecciones = propios.length > 6;
 
   return (
     <div className={`app ${barraInferior ? "con-barra-inferior" : ""}`}>

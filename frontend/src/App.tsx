@@ -123,6 +123,7 @@ export default function App() {
           <Route element={<Solo roles={[C, K]} />}>
             <Route path="asistencia" element={<Asistencia />} />
             <Route path="trabajos" element={<Trabajos />} />
+            <Route path="grupos" element={<Grupos />} />
             <Route path="grupos/:id" element={<DetalleGrupo />} />
             <Route element={<Formularios />}>
               <Route path="asistencia/sesiones/nueva" element={<FormSesion />} />
@@ -139,7 +140,6 @@ export default function App() {
             <Route path="periodos" element={<Periodos />} />
             <Route path="periodos/:id" element={<DetallePeriodo />} />
             <Route path="sacramentos" element={<Sacramentos />} />
-            <Route path="grupos" element={<Grupos />} />
             <Route path="requisitos" element={<Requisitos />} />
             <Route path="conceptos" element={<Conceptos />} />
             <Route element={<Formularios />}>

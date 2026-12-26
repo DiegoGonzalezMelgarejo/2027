@@ -500,8 +500,12 @@ let fallo = false;
     await shot('aptitud-catequista');
   });
   await paso('catequista: detalle de su grupo', async () => {
-    await ir('Inicio');
-    await page.getByRole('link', { name: 'Ver grupo' }).click();
+    // Con un solo grupo, el menú lo abre directamente.
+    await ir('Mi grupo');
+    await page.getByRole('heading', { name: 'Primera Comunión · Grupo A' }).waitFor();
+    await page.locator('.lateral [aria-current=page]', { hasText: 'Mi grupo' }).waitFor();
+    if (await page.title() !== 'Mi grupo · Catequesis') throw new Error('título: ' + await page.title());
+    await shot('mi-grupo');
     await page.getByRole('button', { name: 'Asistencia' }).click();
     const luis = page.getByRole('row').filter({ hasText: 'Luis' });
     await luis.getByText('0 %').waitFor();
@@ -603,6 +607,25 @@ let fallo = false;
     await page.locator('.toma-lista li').first().waitFor();
     await shot('movil-asistencia');
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('la asistencia se desborda en el celular');
+  });
+  await paso('catequista con varios grupos: los elige en una lista de solo consulta', async () => {
+    const api = async (ruta, token, data) => {
+      const r = await page.request.post(URL + '/api' + ruta, { data, headers: token ? { Authorization: 'Bearer ' + token } : {} });
+      if (!r.ok()) throw new Error(ruta + ' ' + r.status());
+      return r.json();
+    };
+    const { token } = await api('/auth/login', null, { usuario: 'coordinador', clave: 'catequesis2027' });
+    const lista = async (ruta) => (await page.request.get(URL + '/api' + ruta, { headers: { Authorization: 'Bearer ' + token } })).json();
+    const grupoC = (await lista('/grupos?periodoId=1')).find((g) => g.nombre === 'Grupo C');
+    const marta = (await lista('/catequistas')).find((c) => c.nombres === 'Marta Ruiz');
+    await api(`/grupos/${grupoC.id}/catequistas`, token, { catequistaId: marta.id, rol: 'AUXILIAR' });
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mi grupo' }).click();
+    await page.getByRole('heading', { name: 'Mis grupos' }).waitFor();
+    if (await page.locator('main').getByRole('link', { name: /Editar|Asignar|Nuevo/ }).count()) throw new Error('la catequista puede modificar grupos');
+    await shot('movil-mis-grupos');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('los grupos se desbordan en el celular');
+    await page.getByRole('link', { name: 'Grupo C' }).click();
+    await page.getByRole('heading', { name: 'Confirmación · Grupo C' }).waitFor();
   });
   } catch (e) { fallo = true; }
   // Errores de consola esperados: el 401 de la clave incorrecta y el 404 del grupo que no existe.

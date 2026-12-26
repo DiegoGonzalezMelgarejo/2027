@@ -31,7 +31,7 @@ Si la API está en otra dirección: `API_URL=http://otra:8080 npm run dev`.
 | | Trabajos y notas: matriz alumno × trabajo, notas 0 a 5 con un decimal, promedio | ✓ | | ✓ |
 | | Estado de apto: las tres condiciones, alerta de faltas, cambio manual con motivo | ✓ | ✓ | ✓ (su grupo) |
 | | Grupos y asignación de catequistas, Catequistas | ✓ | | |
-| | Detalle del grupo: resumen, alumnos, asistencia por sesión, catequistas y **pagos** (solo coordinador) | ✓ | | ✓ (su grupo, sin pagos) |
+| | Detalle del grupo (el catequista entra por **Mi grupo**; si tiene varios, los elige en una lista): resumen, alumnos, asistencia por sesión, catequistas y **pagos** (solo coordinador) | ✓ | | ✓ (su grupo, sin pagos) |
 | | Detalle del catequista: resumen del periodo, información, sus grupos, alumnos en alerta y grupos de otros periodos | ✓ | | |
 | Configuración | Resumen del periodo (clic en la tabla): cifras generales, cobros, avance por sacramento y por grupo, alumnos en alerta | ✓ | | |
 | | Periodos (abrir, cerrar, guardar aptos), Sacramentos, Documentos a pedir por sacramento y periodo, Cobros y cuotas, Usuarios | ✓ | | |
